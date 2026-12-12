@@ -15,7 +15,7 @@ const rpc = async (fn, body) => {
 const slots = await (await fetch(`${U}/rest/v1/slots?select=id,probe_id,min_age&probe_id=eq.rcm_volunteer&order=starts_at&limit=1`, { headers: H })).json();
 ok('слоты читаются публично', Array.isArray(slots) && slots.length > 0);
 const slot = slots[0].id;
-const session = 'smoke-' + Date.now();
+const session = 'smoke-' + Date.now(); // префикс smoke- исключается из метрики
 
 const c = await rpc('create_booking', { p_slot: slot, p_name: 'Тест', p_grade: 9, p_age_band: '14-15', p_parent_ok: true, p_note: 'дымовой тест', p_session: session });
 ok('заявка создаётся и возвращает код', c.status === 200 && /^SH-[A-Z0-9]{5}$/.test(c.json?.code), JSON.stringify(c.json));

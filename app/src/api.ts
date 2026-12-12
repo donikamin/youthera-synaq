@@ -41,10 +41,12 @@ const ls = {
 };
 
 // Случайный id устройства для обезличенной метрики. Не связан с человеком.
+// Устройства команды (открыли сайт с ?team=1) помечаются префиксом team- и не попадают в метрику.
 export function sessionId(): string {
   let s = ls.get<string>('sid', '');
-  if (!s) {
-    s = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+  const team = typeof location !== 'undefined' && /[?&]team=1/.test(location.search);
+  if (!s || (team && !s.startsWith('team-'))) {
+    s = (team ? 'team-' : '') + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
     ls.set('sid', s);
   }
   return s;
