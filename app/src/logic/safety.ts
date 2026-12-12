@@ -41,3 +41,18 @@ export function checkSlot(d: SlotDraft): SlotIssue[] {
   if (d.capacity < 2) issues.push('single_person');
   return issues;
 }
+
+// Предложение новой возможности от организации. Те же правила проверяет функция базы
+// org_propose_opp (supabase/migrations/006_opp_proposals.sql), из браузера их не обойти.
+export type OppDraft = { type: OppType; title: string; summary: string; minAge: number; maxAge: number | null; source: string };
+export type OppIssue = 'min_age_low' | 'title_short' | 'summary_short' | 'no_source' | 'max_below_min';
+
+export function checkProposal(d: OppDraft): OppIssue[] {
+  const issues: OppIssue[] = [];
+  if (d.minAge < TYPE_MIN_AGE[d.type]) issues.push('min_age_low');
+  if (d.maxAge !== null && d.maxAge < d.minAge) issues.push('max_below_min');
+  if (d.title.trim().length < 5) issues.push('title_short');
+  if (d.summary.trim().length < 20) issues.push('summary_short');
+  if (!/^https?:\/\/\S+\.\S+/.test(d.source.trim())) issues.push('no_source');
+  return issues;
+}

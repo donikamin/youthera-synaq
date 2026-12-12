@@ -139,3 +139,15 @@ describe('Россия в сравнении', () => {
     expect(gap(rows, 'pavlodar', 'novosibirsk')).toBeGreaterThan(0);
   });
 });
+
+describe('предложение возможности от организации', () => {
+  it('нормальное предложение проходит', async () => {
+    const { checkProposal } = await import('./safety');
+    expect(checkProposal({ type: 'excursion', title: 'Экскурсия в цех', summary: 'Покажем цех и расскажем о профессиях', minAge: 14, maxAge: null, source: 'https://example.kz/news/1' })).toEqual([]);
+  });
+  it('работу для 14 лет и предложение без ссылки не пропускает', async () => {
+    const { checkProposal } = await import('./safety');
+    const issues = checkProposal({ type: 'job', title: 'Работа', summary: 'коротко', minAge: 14, maxAge: 12, source: 'нет' });
+    expect(issues).toEqual(expect.arrayContaining(['min_age_low', 'max_below_min', 'summary_short', 'no_source']));
+  });
+});
