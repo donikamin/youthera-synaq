@@ -11,7 +11,7 @@ import { eligible } from '../logic/safety';
 import { fmtDateTime } from '../logic/format';
 import { reasonText, blockText, Stars } from '../ui';
 
-const APP_URL = 'https://mumkindik.vercel.app';
+const APP_URL = 'https://mumkindik-pavlodar.vercel.app';
 
 export function OppView({ id }: { id: string }) {
   const o = oppById(id);

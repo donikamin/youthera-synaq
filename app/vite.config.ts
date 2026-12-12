@@ -1,7 +1,8 @@
 import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 
-// Две страницы: index.html — лендинг (статичный, без фреймворка), app.html — приложение на Preact.
+// app.html — приложение на Preact. Лендинг (public/index.html + public/assets) статичный:
+// исходник в ../landing, Vite копирует его как есть, без сборки.
 export default defineConfig({
   plugins: [preact()],
   build: {
@@ -9,7 +10,7 @@ export default defineConfig({
     cssCodeSplit: false,
     assetsInlineLimit: 0,
     assetsDir: 'static',
-    rollupOptions: { input: { main: 'index.html', app: 'app.html' } },
+    rollupOptions: { input: { app: 'app.html' } },
   },
   test: { environment: 'node' },
 } as any);

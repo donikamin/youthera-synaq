@@ -8,3 +8,6 @@ dist/
 .DS_Store
 
 .vercel
+
+# рабочая папка дизайн-проверок TasteSkill; сам лендинг лежит в app/public/index.html
+landing/
