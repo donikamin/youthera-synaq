@@ -109,7 +109,7 @@ export function Done({ code }: { code: string }) {
 
   // Сообщение для семейного чата: родитель видит, куда и когда идёт ребёнок, и как это проверено
   const msg = [
-    lang.value === 'kk' ? 'Сынақ: мамандықты сынап көруге жазылдым' : 'Сынақ: я записался на пробу профессии',
+    lang.value === 'kk' ? 'Сынақ: мамандықты сынап көруге жазылдым' : 'Сынақ: запись на пробу профессии',
     found ? `📌 ${tr(found.probe.title)}` : '',
     found ? `🏢 ${tr(ORGS[found.probe.org].name)}` : '',
     slot ? `📅 ${fmtDate(slot.starts_at)}, ${lang.value === 'kk' ? slot.place_kk : slot.place_ru}` : '',
