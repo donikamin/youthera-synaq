@@ -1,119 +1,115 @@
 import { describe, it, expect } from 'vitest';
-import { matchPaths, scorePath } from './match';
-import { allowedForAge, checkSlot } from './safety';
-import { compareRows } from './compare';
-import { PATHS, TAGS, ORGS, FORMATS, probeById } from '../data/catalog';
+import { EMPTY, type Profile } from '../profile';
+import { OPPS, ORGS, oppById } from '../data/opps';
+import { rankOpps, scoreOpp, interestsFromText } from './rank';
+import { eligible, checkSlot } from './safety';
+import { compareCities, frameFor, gap, sectorsFor, NET_SHARE } from './money';
+import { buildMessage, waShare, yandexPanorama } from './template';
+import { MZP_2026, MEDIAN_KZ, CITIES } from '../data/money';
 
-describe('каталог', () => {
-  it('у каждой пробы есть организация и формат, id уникальны', () => {
-    const ids = new Set<string>();
-    for (const p of PATHS) {
-      expect(p.probes.length).toBeGreaterThan(0);
-      for (const pr of p.probes) {
-        expect(ORGS[pr.org]).toBeTruthy();
-        expect(FORMATS[pr.format]).toBeTruthy();
-        expect(ids.has(pr.id)).toBe(false);
-        ids.add(pr.id);
-      }
+const P = (patch: Partial<Profile>): Profile => ({ ...EMPTY, done: true, ...patch });
+
+describe('данные', () => {
+  it('у каждой возможности есть организация, источник и шаги', () => {
+    for (const o of OPPS) {
+      expect(ORGS.some((g) => g.id === o.org), o.id).toBe(true);
+      expect(o.source.url.startsWith('http'), o.id).toBe(true);
+      expect(o.steps.length, o.id).toBeGreaterThan(0);
+      expect(o.needs.length, o.id).toBeGreaterThan(0);
     }
   });
-  it('все тексты есть на двух языках', () => {
-    for (const p of PATHS) {
-      for (const l of [p.title, p.short, p.day, p.study, p.employersNote]) {
-        expect(l.ru.length).toBeGreaterThan(0);
-        expect(l.kk.length).toBeGreaterThan(0);
-      }
-    }
-    for (const t of TAGS) expect(t.label.kk.length).toBeGreaterThan(0);
-  });
-  it('веса занятий в диапазоне 0..3', () => {
-    for (const p of PATHS) for (const w of Object.values(p.weights)) expect(w).toBeGreaterThanOrEqual(0), expect(w).toBeLessThanOrEqual(3);
-  });
-  it('probeById находит пробу и путь', () => {
-    expect(probeById('rcm_volunteer')?.path.id).toBe('youth_work');
-    expect(probeById('nope')).toBeUndefined();
+  it('id не повторяются', () => {
+    expect(new Set(OPPS.map((o) => o.id)).size).toBe(OPPS.length);
   });
 });
 
-describe('подбор путей', () => {
-  it('электрика + ремонт → электрослесарь подземный первым', () => {
-    const r = matchPaths({ age: '16-17', tags: ['electro', 'fix'], time: 'short' });
-    expect(r[0].path.id).toBe('mining_electro');
-    expect(r[0].reasons).toContain('electro');
+describe('подбор (rank)', () => {
+  it('интерес из анкеты поднимает возможность наверх', () => {
+    const r = rankOpps(P({ age: '16-17', interests: ['it'], goals: ['understand'] }));
+    const top = r.shown.slice(0, 3).map((s) => s.opp);
+    expect(top.some((o) => o.tags.includes('it'))).toBe(true);
   });
-  it('дизайн → 3D или медиа', () => {
-    const r = matchPaths({ age: '14-15', tags: ['create'], time: 'long' });
-    expect(['design3d', 'media']).toContain(r[0].path.id);
+  it('свободный текст превращается в интересы', () => {
+    expect(interestsFromText('люблю лошадей и коров')).toContain('animals');
+    expect(interestsFromText('программирую на python')).toContain('it');
   });
-  it('возвращает не больше limit и только с ненулевым счётом', () => {
-    const r = matchPaths({ age: '14-15', tags: ['cook'], time: 'short' }, PATHS, 3);
-    expect(r.length).toBeLessThanOrEqual(3);
-    expect(r.every((m) => m.score > 0)).toBe(true);
-    expect(r[0].path.id).toBe('cook');
+  it('близость: из Павлодара павлодарская организация ближе, чем Баянаул', () => {
+    const p = P({ age: '16-17', place: 'pavlodar' });
+    const near = scoreOpp(oppById('crmi-free')!, p);
+    const far = scoreOpp(oppById('bayan-tour')!, p);
+    expect(near.km!).toBeLessThan(far.km!);
   });
-  it('12–13 лет: пути без разрешённых проб опускаются и помечаются', () => {
-    const it_ = PATHS.find((p) => p.id === 'it_security')!;
-    const young = scorePath(it_, { age: '12-13', tags: ['code'], time: 'long' });
-    const older = scorePath(it_, { age: '14-15', tags: ['code'], time: 'long' });
-    expect(young.noProbeForAge).toBe(true);
-    expect(young.score).toBeLessThan(older.score);
-  });
-  it('пробы под короткое время идут первыми', () => {
-    const yw = PATHS.find((p) => p.id === 'youth_work')!;
-    const m = scorePath(yw, { age: '14-15', tags: ['organize'], time: 'short' });
-    expect(m.probes[0].id).toBe('rcm_volunteer');
-  });
-  it('разнообразие: в топ-3 не три пути с одним главным занятием', () => {
-    const r = matchPaths({ age: '16-17', tags: ['build', 'fix', 'electro', 'code'], time: 'long' });
-    expect(r.length).toBe(3);
-  });
-  it('счёт стабилен (детерминирован)', () => {
-    const a = { age: '14-15' as const, tags: ['teach' as const, 'care' as const], time: 'short' as const };
-    expect(matchPaths(a).map((m) => m.path.id)).toEqual(matchPaths(a).map((m) => m.path.id));
+  it('каждое «почему тебе» объясняет реальные баллы', () => {
+    const s = scoreOpp(oppById('hub-ai')!, P({ age: '16-17', interests: ['it'], goals: ['study'] }));
+    expect(s.score).toBeGreaterThan(0);
+    expect(s.reasons.some((r) => r.k === 'interest')).toBe(true);
   });
 });
 
 describe('безопасность', () => {
-  it('подземные и огневые пробы запрещены всем', () => {
-    const p = { ...PATHS[0].probes[0], hazard: 'underground' as const };
-    expect(allowedForAge(p, 17)).toEqual({ ok: false, reason: 'hazard' });
+  it('работу не показываем 14-летнему', () => {
+    expect(eligible(oppById('bakhcha-job')!, { age: '14-15', role: 'school' })).toBe('too_young');
   });
-  it('день рядом со специалистом с 14 лет', () => {
-    const p = probeById('shtk_auto_shadow')!.probe;
-    expect(allowedForAge(p, 13).ok).toBe(false);
-    expect(allowedForAge(p, 14).ok).toBe(true);
+  it('молодёжная практика только до 29 лет', () => {
+    expect(eligible(oppById('enbek-practice')!, { age: '30+', role: 'adult' })).toBe('too_old');
+    expect(eligible(oppById('enbek-practice')!, { age: '22-29', role: 'graduate' })).toBeNull();
   });
-  it('проверка слота: один на один и длинные встречи для 14–15 отклоняются', () => {
-    expect(checkSlot({ format: 'talk', minAge: 14, durationMin: 60, capacity: 1 })).toContain('single_person');
-    expect(checkSlot({ format: 'task', minAge: 14, durationMin: 300, capacity: 5 })).toContain('too_long_for_14');
-    expect(checkSlot({ format: 'shadow', minAge: 12, durationMin: 120, capacity: 4 })).toContain('min_age_low');
-    expect(checkSlot({ format: 'excursion', minAge: 12, durationMin: 90, capacity: 8 })).toEqual([]);
+  it('работодателю лента молодёжи не нужна', () => {
+    expect(eligible(oppById('crmi-free')!, { age: '30+', role: 'employer' })).toBe('employer');
   });
-});
-
-describe('сравнение остаться/уехать', () => {
-  it('остаток после аренды считается, неизвестное не выдумывается', () => {
-    const rows = compareRows(false);
-    const sh = rows.find((r) => r.place === 'shakhtinsk')!;
-    expect(sh.rent).toBeNull();
-    expect(sh.left).toBeNull();
-    const ast = rows.find((r) => r.place === 'astana')!;
-    expect(ast.left).toBe(ast.wage - (ast.rent as number));
+  it('слот: встреча один на один запрещена', () => {
+    expect(checkSlot({ type: 'excursion', minAge: 14, durationMin: 90, capacity: 1 })).toContain('single_person');
   });
-  it('живёт с семьёй: аренда 0', () => {
-    expect(compareRows(true).find((r) => r.place === 'shakhtinsk')!.left).toBe(485949);
+  it('слот: 14–15 лет не больше 4 часов (ТК РК ст. 69)', () => {
+    expect(checkSlot({ type: 'trial', minAge: 14, durationMin: 300, capacity: 6 })).toContain('too_long_for_14');
+    expect(checkSlot({ type: 'trial', minAge: 14, durationMin: 240, capacity: 6 })).toEqual([]);
+  });
+  it('слот: работа не раньше 16', () => {
+    expect(checkSlot({ type: 'job', minAge: 14, durationMin: 120, capacity: 6 })).toContain('min_age_low');
   });
 });
 
-import { fmtDateTime, fmtDay, fmtTenge } from './format';
-describe('форматирование', () => {
-  it('казахские месяцы и время Шахтинска (UTC+5)', () => {
-    expect(fmtDay('2026-12-15T10:00:00Z', 'kk')).toBe('15 желтоқсан');
-    expect(fmtDateTime('2026-12-15T10:00:00Z', 'ru')).toBe('вт, 15 декабря, 15:00');
-    expect(fmtDateTime('2026-12-15T20:30:00Z', 'kk')).toBe('ср, 16 желтоқсан, 01:30');
+describe('деньги', () => {
+  it('с родителями в Павлодаре аренда 0', () => {
+    const rows = compareCities({ withParents: true, cityIds: ['pavlodar', 'astana'] });
+    const home = rows.find((r) => r.city.id === 'pavlodar')!;
+    expect(home.rent).toBe(0);
+    expect(home.leftNet).toBe(Math.round(home.wage * NET_SHARE));
   });
-  it('суммы с пробелами', () => {
-    expect(fmtTenge(995297)).toBe('995\u00a0297\u00a0₸');
-    expect(fmtTenge(-506)).toBe('−506\u00a0₸');
+  it('без родителей Павлодар платит аренду', () => {
+    const rows = compareCities({ withParents: false, cityIds: ['pavlodar'] });
+    expect(rows[0].rent).toBe(CITIES.find((c) => c.id === 'pavlodar')!.rent);
+  });
+  it('gap = Астана минус Павлодар на руках', () => {
+    const rows = compareCities({ withParents: true });
+    const a = rows.find((r) => r.city.id === 'astana')!;
+    const p = rows.find((r) => r.city.id === 'pavlodar')!;
+    expect(gap(rows)).toBe(a.leftNet - p.leftNet);
+  });
+  it('новичку не показываем среднюю: рамка от МЗП до медианы', () => {
+    expect(frameFor('none', 446_679)).toEqual({ from: MZP_2026, to: MEDIAN_KZ, note: 'start' });
+    expect(frameFor('years3', 446_679).from).toBe(446_679);
+  });
+  it('отрасли под интересы отсортированы по зарплате', () => {
+    const s = sectorsFor(['it', 'agro']);
+    for (let i = 1; i < s.length; i++) expect(s[i - 1].wage).toBeGreaterThanOrEqual(s[i].wage);
+  });
+});
+
+describe('шаблон сообщения', () => {
+  it('подросток пишет, что придёт с согласия родителей', () => {
+    const m = buildMessage(oppById('pnhz-exc')!, P({ name: 'Айгерим', age: '14-15', interests: ['industry'] }), 'ru');
+    expect(m).toContain('Айгерим');
+    expect(m).toContain('согласия родителей');
+    expect(m).toContain('экскурсию');
+  });
+  it('казахская версия', () => {
+    const m = buildMessage(oppById('crmi-free')!, P({ age: '18-21', role: 'graduate' }), 'kk');
+    expect(m.startsWith('Сәлеметсіз бе!')).toBe(true);
+    expect(m).not.toContain('Ата-анамның келісімімен');
+  });
+  it('ссылки собираются без сырых пробелов', () => {
+    expect(waShare('Привет мир')).not.toContain(' ');
+    expect(yandexPanorama(52.28, 76.94)).toContain('panorama%5Bpoint%5D=76.94%2C52.28');
   });
 });

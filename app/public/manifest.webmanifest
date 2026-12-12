@@ -1,11 +1,11 @@
 {
-  "name": "Сынақ · Шахтинск",
-  "short_name": "Сынақ",
-  "description": "Пробы профессий для школьников Шахтинска",
-  "start_url": "/",
+  "name": "Мүмкіндік · Павлодар облысы",
+  "short_name": "Мүмкіндік",
+  "description": "Экскурсии, пробы, практика и работа для молодёжи Павлодарской области",
+  "start_url": "/app.html",
   "display": "standalone",
-  "background_color": "#faf6ee",
-  "theme_color": "#24221e",
+  "background_color": "#f8f8f8",
+  "theme_color": "#f8f8f8",
   "icons": [
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" },
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },

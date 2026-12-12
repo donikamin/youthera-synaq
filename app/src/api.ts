@@ -5,6 +5,8 @@
 const URL_ = (import.meta.env.VITE_SUPABASE_URL as string) || 'https://jrfaocniawfwzypmlyvu.supabase.co';
 const KEY = (import.meta.env.VITE_SUPABASE_KEY as string) || 'sb_publishable_N0r7OgfQBkJb_JzzvUnEIg_G65hHQGW';
 
+export const SUPA_URL = URL_;
+export const SUPA_KEY = KEY;
 const headers = { apikey: KEY, 'Content-Type': 'application/json' };
 
 export class ApiError extends Error {
@@ -78,7 +80,7 @@ export async function fetchSlots(): Promise<{ slots: Slot[]; offline: boolean }>
 }
 
 // ===== заявки =====
-export type BookingInput = { slotId: string; probeId: string; name: string; grade: number; ageBand: string; parentOk: boolean; note: string };
+export type BookingInput = { slotId: string; probeId: string; name: string; ageBand: string; role: string; parentOk: boolean; note: string };
 export type MyBooking = { code: string; probeId: string; slotId: string; createdAt: string; queued?: BookingInput };
 
 export const myBookings = () => ls.get<MyBooking[]>('my_bookings', []);
@@ -92,8 +94,8 @@ export function addMyCode(code: string, probeId = '') {
 export function removeMy(code: string) { saveMy(myBookings().filter((b) => b.code !== code)); }
 
 async function sendBooking(i: BookingInput) {
-  return rpc<{ code: string; status: string }>('create_booking', {
-    p_slot: i.slotId, p_name: i.name, p_grade: i.grade, p_age_band: i.ageBand,
+  return rpc<{ code: string; status: string }>('create_request', {
+    p_slot: i.slotId, p_name: i.name, p_age_band: i.ageBand, p_role: i.role,
     p_parent_ok: i.parentOk, p_note: i.note, p_session: sessionId(),
   });
 }
@@ -148,7 +150,7 @@ export const sendComplaint = (code: string, body: string) => rpc<boolean>('submi
 
 // ===== кабинет организации =====
 export type OrgBooking = {
-  code: string; first_name: string; grade: number; age_band: string; note: string | null; status: string;
+  code: string; first_name: string; role: string | null; age_band: string; note: string | null; status: string;
   org_message: string | null; probe_id: string; created_at: string; starts_at: string; place_ru: string; place_kk: string; slot_id: string;
 };
 export const orgLogin = (org: string, code: string) => rpc<boolean>('org_login', { p_org: org, p_code: code });
@@ -165,5 +167,13 @@ export type Metrics = {
   sessions_started: number; sessions_matched: number; sessions_booked: number; bookings_total: number;
   bookings_confirmed: number; bookings_attended: number; feedback_again: number; feedback_total: number;
   avg_rating: number | null; by_probe: Record<string, number>;
+  sessions_contacted?: number; sessions_acted?: number;
 };
 export const getMetrics = () => rpc<Metrics>('get_metrics');
+
+// ===== отзывы =====
+// Отзыв может оставить только тот, кто реально был на встрече: организация отметила «пришёл».
+export type Review = { rating: number; again: boolean; comment: string | null; age_band: string; created_at: string };
+export async function getReviews(probe: string): Promise<Review[]> {
+  try { return (await rpc<Review[]>('get_reviews', { p_probe: probe })) ?? []; } catch { return []; }
+}

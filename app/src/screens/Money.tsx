@@ -1,0 +1,139 @@
+import { useEffect, useState } from 'preact/hooks';
+import { x, tr } from '../i18n';
+import { profile, saveProfile, EXPERIENCE, type Experience } from '../profile';
+import { CITIES, SOURCES, MEDIAN_KZ, MZP_2026 } from '../data/money';
+import { compareCities, frameFor, sectorsFor, NET_SHARE } from '../logic/money';
+import { fmtTenge } from '../logic/format';
+import { logEvent } from '../api';
+
+// «Остаться или уехать»: сначала спрашиваем опыт, потом показываем деньги.
+// Так человек видит не красивую среднюю, а честную рамку для себя.
+
+export function Money() {
+  const p = profile.value;
+  const [exp, setExp] = useState<Experience | null>(p.done ? p.experience : null);
+  const [withParents, setWithParents] = useState(true);
+  const [cities, setCities] = useState<string[]>(['pavlodar', 'astana', 'almaty']);
+  useEffect(() => { logEvent('money_opened'); }, []);
+
+  if (!exp) {
+    return (
+      <div class="page stack fade">
+        <h1>{x('Сначала один вопрос', 'Алдымен бір сұрақ')}</h1>
+        <p class="muted">{x('Деньги зависят от опыта. Без него мы показали бы среднюю зарплату, а её получают в основном опытные. Это было бы нечестно.', 'Ақша тәжірибеге байланысты. Онсыз орташа жалақыны көрсетер едік, оны негізінен тәжірибелілер алады. Бұл әділ болмас еді.')}</p>
+        <div class="stack-sm" role="radiogroup">
+          {EXPERIENCE.map((e) => (
+            <button class="choice" role="radio" aria-checked={false} onClick={() => { setExp(e.id); saveProfile({ experience: e.id }); }}>
+              <b style={{ fontWeight: 500 }}>{tr(e.name)}</b>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  const rows = compareCities({ withParents, cityIds: cities });
+  const max = Math.max(...rows.map((r) => r.wage));
+  const home = rows.find((r) => r.city.id === 'pavlodar');
+  const best = [...rows].sort((a, b) => b.leftNet - a.leftNet)[0];
+  const frame = frameFor(exp, home ? home.wage : CITIES[0].wage);
+  const sectors = sectorsFor(p.interests).slice(0, 5);
+  const novice = frame.note === 'start';
+
+  return (
+    <div class="page stack-lg fade">
+      <section class="stack-sm">
+        <div class="label">{x('Остаться или уехать', 'Қалу ма, кету ме')}</div>
+        <h1>{x('Сколько остаётся на руках в разных городах', 'Әр қалада қолда қанша қалады')}</h1>
+        <p class="muted">{x('Средняя зарплата по региону минус налоги и аренда однокомнатной квартиры. Официальные данные, ссылки внизу.', 'Өңір бойынша орташа жалақыдан салық пен бір бөлмелі пәтер жалдауын шегеру. Ресми дерек, сілтемелер төменде.')}</p>
+      </section>
+
+      <section class="card stack">
+        <div class="row wrap">
+          {CITIES.map((c) => {
+            const on = cities.includes(c.id);
+            return <button class="pill" aria-pressed={on} disabled={c.home}
+              onClick={() => setCities(on ? cities.filter((v) => v !== c.id) : [...cities, c.id])}>{tr(c.name)}</button>;
+          })}
+        </div>
+        <label class="check">
+          <input type="checkbox" checked={withParents} onChange={(e) => setWithParents((e.target as HTMLInputElement).checked)} />
+          <span>{x('В Павлодаре живу с родителями и не плачу аренду', 'Павлодарда ата-анаммен тұрамын, жалдау ақысын төлемеймін')}</span>
+        </label>
+        <div class="bars">
+          {rows.map((r) => {
+            const tax = Math.round(r.wage * (1 - NET_SHARE));
+            const w = (v: number) => `${Math.max(0, (v / max) * 100)}%`;
+            return (
+              <div class="bar-row">
+                <div class="row"><b>{tr(r.city.name)}</b><span class="sp" /><b>{fmtTenge(r.leftNet)}</b></div>
+                <div class="bar-track" role="img" aria-label={`${tr(r.city.name)}: ${fmtTenge(r.leftNet)}`}>
+                  <i class="left" style={{ width: w(Math.max(0, r.leftNet)) }} />
+                  <i class="rent" style={{ width: w(r.rent) }} />
+                  <i class="tax" style={{ width: w(tax) }} />
+                </div>
+                <span class="small muted">{x(`средняя ${fmtTenge(r.wage)} · аренда ${fmtTenge(r.rent)}`, `орташа ${fmtTenge(r.wage)} · жалдау ${fmtTenge(r.rent)}`)}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div class="legend">
+          <span><i style={{ background: 'var(--accent)' }} />{x('остаётся', 'қалады')}</span>
+          <span><i style={{ background: '#c9c9c9' }} />{x('аренда', 'жалдау')}</span>
+          <span><i style={{ background: '#e2e2e2' }} />{x('налоги ≈20%', 'салық ≈20%')}</span>
+        </div>
+        {home && best && (
+          <p>
+            {best.city.id === 'pavlodar'
+              ? x('Если жить с родителями, в Павлодаре на руках остаётся больше, чем в выбранных городах.', 'Ата-анамен тұрсаң, Павлодарда қолда таңдалған қалалардан көп қалады.')
+              : x(`В городе «${best.city.name.ru}» остаётся больше на ${fmtTenge(best.leftNet - home.leftNet)} в месяц. Проверь, покрывает ли это дорогу домой, еду и то, что дома помогают родные.`,
+                  `«${best.city.name.kk}» қаласында айына ${fmtTenge(best.leftNet - home.leftNet)} көп қалады. Бұл үйге жол, тамақ және үйде туыстардың көмегін өтей ме, тексер.`)}
+          </p>
+        )}
+      </section>
+
+      <section class="card accent stack-sm">
+        <h2>{x('Честно про тебя', 'Сен туралы адал')}</h2>
+        <p class="small">{tr(EXPERIENCE.find((e) => e.id === exp)!.name)} · <button class="link" onClick={() => setExp(null)}>{x('изменить', 'өзгерту')}</button></p>
+        <div class="big">{fmtTenge(frame.from)}{frame.to ? ` – ${fmtTenge(frame.to)}` : '+'}</div>
+        <p>
+          {novice
+            ? x(`Ориентир для старта без опыта. Средняя по региону выше, но её получают в основном опытные. Половина работников страны получает меньше ${fmtTenge(MEDIAN_KZ)}, а ниже ${fmtTenge(MZP_2026)} за полный месяц платить нельзя по закону.`,
+                `Тәжірибесіз бастауға бағдар. Өңірдегі орташа жалақы жоғары, бірақ оны негізінен тәжірибелілер алады. Ел жұмыскерлерінің жартысы ${fmtTenge(MEDIAN_KZ)}-ден аз алады, ал толық ай үшін ${fmtTenge(MZP_2026)}-ден аз төлеуге заң бойынша болмайды.`)
+            : frame.note === 'some'
+              ? x('С опытом до 3 лет: от медианы страны до средней по региону. Выше платят в добыче, на заводах и в IT.', '3 жылға дейінгі тәжірибемен: ел медианасынан өңір орташасына дейін. Тау-кен, зауыт пен IT-де жоғары төлейді.')
+              : x('С опытом больше 3 лет можно рассчитывать на среднюю по региону и выше, в зависимости от отрасли.', '3 жылдан артық тәжірибемен салаға байланысты өңір орташасы мен одан жоғары күтуге болады.')}
+        </p>
+        <p class="small muted">{x('Это ориентир, а не обещание: точную сумму называет работодатель.', 'Бұл уәде емес, бағдар: нақты соманы жұмыс беруші айтады.')}</p>
+      </section>
+
+      <section class="stack-sm">
+        <h2>{x('По твоим интересам', 'Қызығушылығың бойынша')}</h2>
+        <p class="small muted">{x('Средняя по отраслям по Казахстану, III квартал 2026, до налогов.', 'Қазақстан бойынша салалардағы орташа, 2026 жылғы III тоқсан, салыққа дейін.')}</p>
+        <table class="t">
+          <tbody>
+            {sectors.map((s) => <tr><td>{tr(s.name)}</td><td class="n">{fmtTenge(s.wage)}</td></tr>)}
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card soft stack-sm">
+        <h3>{x('Что ещё взвесить, кроме денег', 'Ақшадан басқа не ойлау керек')}</h3>
+        <ul class="list">
+          <li>{x('Дорога домой и связь с семьёй', 'Үйге жол және отбасымен байланыс')}</li>
+          <li>{x('Конкуренция: в Астану переезжают десятки тысяч человек в год', 'Бәсекелестік: Астанаға жылына ондаған мың адам көшеді')}</li>
+          <li>{x('Можно ли начать дома и уехать уже с опытом', 'Үйде бастап, тәжірибемен кетуге бола ма')}</li>
+        </ul>
+        <a class="btn primary block" href="#/feed">{x('Посмотреть возможности дома', 'Үйдегі мүмкіндіктерді көру')}</a>
+      </section>
+
+      <p class="small muted">
+        {x('Источники: ', 'Дереккөздер: ')}
+        <a class="link" href={SOURCES.wage.url} target="_blank" rel="noopener">{tr(SOURCES.wage.label)}</a>;{' '}
+        <a class="link" href={SOURCES.rent.url} target="_blank" rel="noopener">{tr(SOURCES.rent.label)}</a>;{' '}
+        <a class="link" href={SOURCES.mzp.url} target="_blank" rel="noopener">{tr(SOURCES.mzp.label)}</a>.
+        {x(' Зарплата по Павлодару: средняя по Павлодарской области. Налоги посчитаны грубо, около 20%.', ' Павлодар жалақысы: Павлодар облысы бойынша орташа. Салық шамамен 20% деп есептелді.')}
+      </p>
+    </div>
+  );
+}
