@@ -8,6 +8,7 @@
 
 ## Демо
 
+- **Видео, 2 минуты:** [docs/demo.webm](docs/demo.webm) — запись экрана телефона: подросток находит возможность и записывается, организация подтверждает, «Путь дома», «Деньги». Записано автоматически скриптом [docs/video/record.mjs](docs/video/record.mjs) (Playwright), подсказки на экране — это панель демо для жюри.
 - **Сайт:** https://mumkindik-pavlodar.vercel.app (лендинг) → **приложение:** https://mumkindik-pavlodar.vercel.app/app.html
   - казахский и русский, работает как приложение на Android, без магазина;
   - старый адрес https://synaq-shakhtinsk.vercel.app ведёт на ту же версию.
