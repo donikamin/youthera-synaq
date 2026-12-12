@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Сынақ: пробы профессий для школьников Шахтинска</title>
+<!--
+  Презентация для сдачи (PDF до 10 слайдов).
+  Как править: меняйте текст прямо здесь. Жёлтые блоки с пометкой ЗАПОЛНИТЬ заполняются ТОЛЬКО реальными данными
+  из docs/interviews.md, docs/tests.md, docs/survey.md, после чего жёлтый фон убирается (класс fill → обычный).
+  Как собрать PDF: node docs/slides/build-pdf.mjs  (или откройте файл в Chrome/Edge → Печать → Сохранить как PDF,
+  альбомная ориентация, поля: нет, фон: включить).
+-->
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #3a3732; }
+  body { font-family: "Segoe UI", Roboto, Arial, sans-serif; color: #24221e; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide { width: 1280px; height: 720px; position: relative; overflow: hidden; background: #f8f4ec; margin: 0 auto 24px; padding: 56px 64px 48px; page-break-after: always; break-after: page; }
+  @media print { html, body { background: none; } .slide { margin: 0; } }
+  .dark { background: #24221e; color: #f8f4ec; }
+  .tape { position: absolute; left: 0; right: 0; top: 0; height: 12px; background: repeating-linear-gradient(-45deg, #f0a020 0 22px, #24221e 22px 44px); }
+  .num { position: absolute; right: 40px; bottom: 26px; font-size: 15px; color: #8a8478; }
+  .dark .num { color: #8a8478; }
+  .kicker { font-size: 17px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #b8740a; margin-bottom: 10px; }
+  .dark .kicker { color: #f0a020; }
+  h1 { font-size: 46px; line-height: 1.12; font-weight: 800; letter-spacing: -.01em; }
+  h2 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+  p, li { font-size: 20px; line-height: 1.45; }
+  ul { padding-left: 22px; }
+  li { margin: 4px 0; }
+  .muted { color: #6f695e; }
+  .dark .muted { color: #b9b2a5; }
+  .small { font-size: 15px; line-height: 1.4; }
+  .src { position: absolute; left: 64px; right: 120px; bottom: 24px; font-size: 13px; color: #8a8478; line-height: 1.35; }
+  .row { display: flex; gap: 28px; }
+  .col { flex: 1; min-width: 0; }
+  .card { background: #fff; border: 2px solid #e8e0d0; border-radius: 18px; padding: 20px 22px; }
+  .dark .card { background: #2f2c27; border-color: #4a463f; }
+  .big { font-size: 56px; font-weight: 800; line-height: 1; color: #24221e; }
+  .big.amber { color: #c9800e; }
+  .stat p { font-size: 18px; margin-top: 8px; }
+  .fill { background: #fff3c4; border: 2px dashed #e0a800; border-radius: 14px; padding: 14px 18px; }
+  .fill b.tag { display: inline-block; background: #e0a800; color: #24221e; font-size: 13px; padding: 2px 8px; border-radius: 6px; margin-bottom: 6px; letter-spacing: .04em; }
+  .phone { width: 210px; border-radius: 26px; border: 8px solid #24221e; overflow: hidden; background: #24221e; box-shadow: 0 10px 28px rgba(0,0,0,.18); }
+  .phone img { display: block; width: 100%; }
+  .phone.tall { height: 400px; }
+  .shot { width: 240px; }
+  .shot .phone { margin: 0 auto; }
+  .phone.tall img { height: 100%; object-fit: cover; object-position: top; }
+  .step { font-size: 16px; line-height: 1.35; margin-top: 12px; }
+  .step b { display: inline-flex; width: 28px; height: 28px; border-radius: 50%; background: #f0a020; align-items: center; justify-content: center; margin-right: 6px; font-size: 15px; }
+  table { border-collapse: collapse; width: 100%; font-size: 17px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e0d8c8; vertical-align: top; }
+  th { font-size: 15px; color: #6f695e; font-weight: 600; }
+  td.c, th.c { text-align: center; }
+  tr.us td { background: #fff1d6; font-weight: 700; }
+  .yes { color: #1d7a46; font-weight: 800; }
+  .no { color: #b03a2e; font-weight: 800; }
+  .part { color: #b8740a; font-weight: 800; }
+  .chain { display: flex; gap: 8px; align-items: stretch; margin-top: 14px; }
+  .chain div { flex: 1; background: #fff; border: 2px solid #e8e0d0; border-radius: 12px; padding: 10px 12px; font-size: 15px; line-height: 1.3; }
+  .chain div b { display: block; font-size: 13px; color: #b8740a; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+  .arch { display: flex; align-items: center; gap: 14px; margin: 10px 0 18px; }
+  .box { background: #fff; border: 2px solid #24221e; border-radius: 12px; padding: 12px 14px; font-size: 16px; line-height: 1.3; flex: 1; }
+  .box b { display: block; font-size: 17px; }
+  .arrow { font-size: 28px; color: #c9800e; font-weight: 800; }
+  .pill { display: inline-block; background: #e3f1e8; color: #1d7a46; border-radius: 999px; padding: 4px 12px; font-size: 15px; font-weight: 600; margin: 3px 4px 3px 0; }
+  .pill.no { background: #f7e3e0; color: #b03a2e; }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+
+<!-- 1. Титул -->
+<section class="slide dark">
+  <div class="tape"></div>
+  <div class="row" style="align-items:center; height:100%;">
+    <div class="col" style="flex:1.5">
+      <div class="kicker">YouthEra Hackathon 2026 · Шахтинск</div>
+      <h1 style="font-size:84px">Сынақ</h1>
+      <p style="font-size:30px; margin-top:8px; font-weight:600">Пробы профессий для школьников Шахтинска</p>
+      <p class="muted" style="margin-top:22px; font-size:21px; max-width:640px">Школьник 7–11 класса за 3 минуты без регистрации видит пути в своём городе и записывается на безопасную пробу. Организация подтверждает её в кабинете.</p>
+      <div style="margin-top:34px; font-size:18px; line-height:1.7">
+        <div>Продукт: <b>synaq-shakhtinsk.vercel.app</b></div>
+        <div>Код: <b>github.com/donikamin/youthera-synaq</b></div>
+        <div class="muted">Кабинет организации: /#/org, код DEMO-2026</div>
+      </div>
+      <div class="fill" style="margin-top:22px; color:#24221e; max-width:640px"><b class="tag">ЗАПОЛНИТЬ</b><br>Команда: имя, класс, роль каждого участника</div>
+    </div>
+    <div class="col" style="display:flex; justify-content:center">
+      <div class="phone" style="width:250px"><img src="img/home_kk.png" alt="Главный экран на казахском"></div>
+    </div>
+  </div>
+  <div class="num">1</div>
+</section>
+
+<!-- 2. Место -->
+<section class="slide">
+  <div class="kicker">Место</div>
+  <h1>Шахтинск: угольный моногород,<br>из которого уезжают</h1>
+  <div class="row" style="margin-top:34px">
+    <div class="col card stat"><div class="big">57 579</div><p>жителей на 01.02.2025. Город в 50 км от Караганды, главный работодатель Qarmet (4 шахты)</p></div>
+    <div class="col card stat"><div class="big amber">−506</div><p>миграционное сальдо за 2025 год, максимум за 5 лет: уехали больше, чем приехали</p></div>
+    <div class="col card stat"><div class="big amber">5,5%</div><p>безработица в Шахтинске в 2025 году при 4,6% по Казахстану</p></div>
+    <div class="col card stat"><div class="big" style="font-size:44px; white-space:nowrap">485 949 ₸</div><p>средняя зарплата в городе (III кв. 2024). Это <b>выше</b> средней по Карагандинской области (374 937 ₸)</p></div>
+  </div>
+  <p style="margin-top:28px; max-width:1060px">Работа в городе есть, и платят не меньше, чем в области. Но подросток её не видит: под землю до 18 лет нельзя, а где ещё можно попробовать работу, он, по нашей гипотезе, не знает (проверяем в интервью).</p>
+  <div class="src">Источники: ERI.kz, исследование моногородов, 10.04.2025 (население, сальдо, зарплата); 24.kz со ссылкой на Finprom, 13.08.2026 (безработица).</div>
+  <div class="num">2</div>
+</section>
+
+<!-- 3. Пользователь и проблема -->
+<section class="slide">
+  <div class="kicker">Пользователь и проблема</div>
+  <h1>Школьник 12–17 лет не может «попробовать» работу в своём городе</h1>
+  <div class="row" style="margin-top:30px">
+    <div class="col">
+      <h2>Кто наш пользователь</h2>
+      <ul>
+        <li>Школьник 7–11 класса из Шахтинска, который ещё не решил, куда идти после 9 или 11 класса</li>
+        <li>Не знает, кем можно работать в городе и сколько там платят</li>
+        <li>Не имеет легального способа увидеть работу: трудовой договор с 14 лет, вредные работы до 18 запрещены</li>
+      </ul>
+      <h2 style="margin-top:22px">Вторая сторона</h2>
+      <p>Колледж, молодёжный центр, предприятие, библиотека, акимат. Готовы показать работу, но боятся брать подростков и не знают, кто придёт.</p>
+    </div>
+    <div class="col">
+      <div class="card">
+        <div class="row" style="gap:18px"><div class="big amber" style="font-size:44px">51,3%</div><p class="small" style="font-size:16px">одиннадцатиклассников называют ограниченный карьерный рост главным препятствием вернуться в родной регион</p></div>
+        <div class="row" style="gap:18px; margin-top:14px"><div class="big" style="font-size:44px">18,4%</div><p class="small" style="font-size:16px">назвали профориентацию полезной, ещё <b>34,2%</b> её не получали, но хотели бы</p></div>
+        <p class="small muted" style="margin-top:10px">Опрос JUZ40, 13 246 школьников, вся страна, 2026. Выборка не репрезентативна, данные национальные, не по Шахтинску.</p>
+      </div>
+      <div class="fill" style="margin-top:16px"><b class="tag">ЗАПОЛНИТЬ: свой опрос</b><br>Опросили __ школьников Шахтинска (как набирали: __). Только <b>__%</b> были хоть раз на экскурсии или пробе в организации города за год. Ограничения: маленькая неслучайная выборка.</div>
+    </div>
+  </div>
+  <div class="src">Источник: DigitalBusiness.kz, «Исследование школьников в Казахстане…», 22.10.2026 (опрос JUZ40).</div>
+  <div class="num">3</div>
+</section>
+
+<!-- 4. CustDev -->
+<section class="slide">
+  <div class="kicker">CustDev</div>
+  <h1>Что мы узнали от школьников и организаций</h1>
+  <div class="row" style="margin-top:26px">
+    <div class="col">
+      <div class="fill" style="height:100%"><b class="tag">ЗАПОЛНИТЬ из docs/interviews.md</b>
+        <p style="margin-top:6px">Интервью: __ школьников (роль, возраст), __ организаций (колледж / молодёжный центр / акимат). Каналы: звонок, мессенджер, лично. Даты: 12–13.12.2026.</p>
+        <p style="margin-top:14px">«дословная цитата школьника» — школьник(ца), __ класс</p>
+        <p style="margin-top:10px">«дословная цитата представителя организации» — должность, без фамилии</p>
+      </div>
+    </div>
+    <div class="col" style="flex:1.3">
+      <table>
+        <tr><th>Гипотеза</th><th>Что узнали</th><th class="c">Подтв.?</th></tr>
+        <tr><td>Большинство школьников за год ни разу не были в организации города, чтобы посмотреть работу</td><td class="muted">__</td><td class="c">__</td></tr>
+        <tr><td>Мешает не отсутствие интереса, а «не знаю, куда и к кому идти»</td><td class="muted">__</td><td class="c">__</td></tr>
+        <tr><td>Родители отпустят, если знают место, время и что это группа со взрослым</td><td class="muted">__</td><td class="c">__</td></tr>
+        <tr><td>Организации готовы принимать, если формат без трудового договора</td><td class="muted">__</td><td class="c">__</td></tr>
+      </table>
+      <div class="fill" style="margin-top:14px"><b class="tag">ЗАПОЛНИТЬ</b> Что изменили в продукте после разговора № __: …</div>
+    </div>
+  </div>
+  <div class="num">4</div>
+</section>
+
+<!-- 5. Как работает -->
+<section class="slide">
+  <div class="kicker">Решение · живой продукт</div>
+  <h1>От интереса до встречи за 3 касания</h1>
+  <div class="row" style="margin-top:22px; gap:40px; justify-content:center">
+    <div class="shot"><div class="phone tall"><img src="img/quiz_kk.png" alt="Вопросы"></div><div class="step"><b>1</b>3 вопроса без регистрации: возраст, интересы, время</div></div>
+    <div class="shot"><div class="phone tall"><img src="img/results_ru.png" alt="Подбор"></div><div class="step"><b>2</b>3 пути Шахтинска: совпадение, «почему», зарплата, дата пробы</div></div>
+    <div class="shot"><div class="phone tall"><img src="img/book_ru.png" alt="Запись"></div><div class="step"><b>3</b>Запись: только имя, класс, возраст и «родители знают» → код SH-XXXXX и сообщение родителям в WhatsApp</div></div>
+    <div class="shot"><div class="phone tall"><img src="img/org_ru.png" alt="Кабинет организации"></div><div class="step"><b>4</b>Организация подтверждает и пишет школьнику; после пробы отмечает «пришёл»</div></div>
+  </div>
+  <div class="num">5</div>
+</section>
+
+<!-- 6. Своя логика -->
+<section class="slide">
+  <div class="kicker">Собственная логика</div>
+  <h1>Подбор объясним, безопасность встроена</h1>
+  <div class="row" style="margin-top:26px">
+    <div class="col card">
+      <h2>Подбор путей (match.ts)</h2>
+      <ul class="small" style="font-size:16px">
+        <li>У каждого из 13 путей веса интересов от 0 до 3</li>
+        <li>Совпадение = сумма весов выбранных интересов / (число × 3)</li>
+        <li>Нет пробы для твоего возраста → ×0,6 и честная пометка</li>
+        <li>Проба укладывается в твоё время → +5</li>
+        <li>Разнообразие: не два похожих пути подряд</li>
+        <li>«Почему» = 2 интереса с наибольшим вкладом</li>
+      </ul>
+      <p class="small muted" style="margin-top:8px">Без ИИ: одинаковые ответы дают одинаковый результат, его можно проверить тестом. Работает без интернета.</p>
+    </div>
+    <div class="col card">
+      <h2>Безопасность подростка (safety.ts)</h2>
+      <p class="small" style="font-size:17px">Организация <b>не может</b> создать пробу, если:</p>
+      <div style="margin:6px 0 4px">
+        <span class="pill no">подземные и вредные работы</span>
+        <span class="pill no">1 человек на 1 взрослого</span>
+        <span class="pill no">дольше 4 ч для 14–15 лет</span>
+        <span class="pill no">«день рядом» младше 14</span>
+      </div>
+      <p class="small" style="font-size:17px; margin-top:6px">Форматы только без трудового договора: экскурсия, наставник, учебная задача, день рядом, волонтёрство. Основание: ТК РК, ст. 69.</p>
+    </div>
+    <div class="col card">
+      <h2>Проверки на сервере</h2>
+      <ul class="small" style="font-size:16px">
+        <li>Согласие родителей обязательно</li>
+        <li>Возраст против минимального возраста слота</li>
+        <li>Свободные места, слот в будущем</li>
+        <li>Не больше 3 активных записей с устройства, без дублей</li>
+      </ul>
+      <p class="small muted" style="margin-top:8px">Проверки в функции базы <b>create_booking</b>: обойти их, подделав запрос из браузера, нельзя.</p>
+    </div>
+  </div>
+  <div class="num">6</div>
+</section>
+
+<!-- 7. Технологии и данные -->
+<section class="slide">
+  <div class="kicker">Архитектура и защита данных</div>
+  <h1>Лёгкий для дешёвого Android, минимум данных о ребёнке</h1>
+  <div class="arch">
+    <div class="box"><b>Телефон: PWA</b>Preact + TypeScript, 37 КБ JS. Каталог и подбор на устройстве, офлайн-кеш, очередь заявок без сети</div>
+    <div class="arrow">→</div>
+    <div class="box"><b>Supabase (PostgreSQL)</b>Таблицы с RLS, серверные функции записи и кабинета, bcrypt-коды организаций</div>
+    <div class="arrow">→</div>
+    <div class="box"><b>Vercel</b>Статический хостинг, заголовки безопасности. Деплой только вручную</div>
+  </div>
+  <div class="row">
+    <div class="col">
+      <h2>Собираем</h2>
+      <span class="pill">имя без фамилии</span><span class="pill">класс</span><span class="pill">возрастная группа</span><span class="pill">«родители знают»</span>
+      <h2 style="margin-top:12px">Не собираем</h2>
+      <span class="pill no">телефон</span><span class="pill no">фамилию</span><span class="pill no">школу</span><span class="pill no">геолокацию</span><span class="pill no">аккаунт</span>
+      <p class="small" style="margin-top:10px">Статус по коду не раскрывает имя. Организация видит только свои заявки. Имя стирается через 60 дней после пробы.</p>
+    </div>
+    <div class="col">
+      <h2>Данные: что реальное</h2>
+      <p class="small" style="font-size:16px"><b>Реальные:</b> 5 организаций города, зарплаты (stat.gov.kz, III кв. 2026; ERI.kz), аренда (finratings.kz, 25.11.2026), колледж (shtk.mycollege.kz).<br><b>Тестовые:</b> даты проб (помечены «демо»), организации ещё не подтвердили участие.</p>
+      <h2 style="margin-top:10px">Как проверяли</h2>
+      <p class="small" style="font-size:16px">18 автотестов логики + 15 проверок живого сервера (анонимный доступ к заявкам → 401, чужая организация не меняет заявку, без согласия запись не проходит).</p>
+    </div>
+  </div>
+  <div class="num">7</div>
+</section>
+
+<!-- 8. Метрика и тестирование -->
+<section class="slide">
+  <div class="kicker">Метрика и тестирование</div>
+  <h1>Считаем не клики, а состоявшиеся встречи</h1>
+  <div class="row" style="margin-top:20px">
+    <div class="col card" style="flex:1.2">
+      <h2>Метрика</h2>
+      <p style="font-size:18px">Доля школьников, у которых за 3 месяца состоялся хотя бы один реальный контакт с организацией города (организация отметила «пришёл»)</p>
+      <div class="row" style="gap:12px; margin-top:12px">
+        <div class="col fill" style="padding:10px 12px"><b class="tag">ЗАПОЛНИТЬ</b><br><span class="small">Исходное: __% (опрос __ школьников)</span></div>
+        <div class="col" style="background:#fff1d6; border-radius:14px; padding:10px 12px"><span class="small"><b>Цель через 3 месяца:</b> исходное + 20 п. п.; 60% записей доходят до «пришёл»</span></div>
+      </div>
+      <p class="small muted" style="margin-top:10px">Продукт сам считает воронку: начали → подбор → запись → подтвердили → пришли → «хочу ещё» (/#/metrics). Тесты команды исключены. Намерение остаться — только ориентир, не доказательство.</p>
+    </div>
+    <div class="col fill">
+      <b class="tag">ЗАПОЛНИТЬ из docs/tests.md</b>
+      <p class="small" style="font-size:16px; margin-top:4px">__ школьников из сегмента, телефон: __, язык: kk/ru</p>
+      <table style="font-size:15px; margin-top:6px">
+        <tr><th>Задача</th><th>Успех</th><th>Время</th></tr>
+        <tr><td>Найти 3 пути и зарплату</td><td>__/__</td><td>__ с</td></tr>
+        <tr><td>Записаться и отправить родителям</td><td>__/__</td><td>__ с</td></tr>
+        <tr><td>Узнать статус записи</td><td>__/__</td><td>__ с</td></tr>
+      </table>
+      <p class="small" style="font-size:16px; margin-top:8px">SUS: __. Исправили: 1) __ 2) __ 3) __. Второй раунд: __</p>
+    </div>
+  </div>
+  <div class="chain">
+    <div><b>Вложили</b>Данные города, 3 дня разработки</div>
+    <div><b>Сделали</b>Подбор путей и запись на безопасную пробу</div>
+    <div><b>Получилось</b>Заявки, которые организация подтверждает</div>
+    <div><b>У школьника</b>Лично увидел работу дома, знает 3 местных пути</div>
+    <div><b>Эффект</b>Решение «уехать или остаться» на фактах</div>
+  </div>
+  <div class="num">8</div>
+</section>
+
+<!-- 9. Отличие -->
+<section class="slide">
+  <div class="kicker">Отличие</div>
+  <h1>Аналоги дают совет. Сынақ — встречу</h1>
+  <table style="margin-top:22px">
+    <tr><th></th><th class="c">Для 12–17 лет</th><th class="c">Организации и зарплаты своего города</th><th class="c">Запись на реальную пробу</th><th class="c">Правила безопасности подростка</th></tr>
+    <tr><td><b>«Мансап компасы»</b> (Минтруда): профтест, 34 596 школьников</td><td class="c yes">✓</td><td class="c part">регион, без организаций</td><td class="c no">✕</td><td class="c muted">—</td></tr>
+    <tr><td><b>Enbek.kz</b>: биржа вакансий</td><td class="c no">✕ взрослые</td><td class="c yes">✓ вакансии</td><td class="c no">✕</td><td class="c no">✕</td></tr>
+    <tr><td><b>«Молодёжная практика», Tech Orda</b></td><td class="c no">✕ выпускники, 18+</td><td class="c part">частично</td><td class="c no">✕</td><td class="c muted">—</td></tr>
+    <tr><td><b>Онлайн-профтесты</b> (Qabilet, IT-Education.kz и др.)</td><td class="c yes">✓</td><td class="c no">✕</td><td class="c no">✕</td><td class="c muted">—</td></tr>
+    <tr class="us"><td>Сынақ</td><td class="c yes">✓</td><td class="c yes">✓ Шахтинск, с источниками</td><td class="c yes">✓ код, статус, «пришёл»</td><td class="c yes">✓ встроены в кабинет</td></tr>
+  </table>
+  <div class="row" style="margin-top:18px">
+    <p class="col small" style="font-size:16px">Похожий механизм («Билет в будущее», профпробы) работает в России. В Казахстане готового сервиса проб для школьников мы не нашли. Плюс сравнение «остаться или уехать» в деньгах: зарплата минус аренда в Шахтинске, Караганде и Астане.</p>
+    <div class="col fill" style="padding:10px 14px"><b class="tag">ЗАПОЛНИТЬ</b> <span class="small" style="font-size:16px">Находка CustDev, которая подтверждает отличие: «цитата»</span></div>
+  </div>
+  <div class="src">Источники: gov.kz, Минтруда РК, 27.10.2026 («Мансап компасы»); кейс YouthEra 2026 («Молодёжная практика», Tech Orda); fnn.kz (Qabilet).</div>
+  <div class="num">9</div>
+</section>
+
+<!-- 10. Внедрение -->
+<section class="slide dark">
+  <div class="tape"></div>
+  <div class="kicker">Внедрение · стадия: прототип</div>
+  <h1>Кто возьмёт продукт и сколько это стоит</h1>
+  <div class="row" style="margin-top:24px">
+    <div class="col card">
+      <h2>Партнёры</h2>
+      <p class="small" style="font-size:17px"><b>Оператор:</b> Ресурсный центр молодёжи г. Шахтинска: проверяет организации, собирает группы, отвечает на жалобы.</p>
+      <p class="small" style="font-size:17px; margin-top:8px"><b>Первая площадка:</b> Шахтинский технологический колледж. Его выгода — набор абитуриентов после 9 класса.</p>
+      <p class="small" style="font-size:17px; margin-top:8px"><b>Платит:</b> местный бюджет молодёжной политики; колледж — временем мастеров.</p>
+    </div>
+    <div class="col card">
+      <h2>Стоимость (оценка)</h2>
+      <p class="small" style="font-size:17px">IT в пилоте: <b>0 ₸</b> (бесплатные тарифы).<br>После пилота: ~$45 в месяц на город, при 300 школьниках ≈ <b>$0,15 на школьника в месяц</b>.</p>
+      <p class="small" style="font-size:17px; margin-top:8px">Главная стоимость — время людей: координатор 3–4 ч в неделю, мастер 2–4 ч на группу.</p>
+    </div>
+    <div class="col card">
+      <h2>30 дней после договорённости</h2>
+      <ul class="small" style="font-size:16px">
+        <li>Неделя 1: свои коды, реальные даты проб</li>
+        <li>Неделя 2: опрос-исходник в 2–3 классах</li>
+        <li>Неделя 3: первые пробы в колледже</li>
+        <li>Неделя 4: отчёт для РЦМ и акимата</li>
+      </ul>
+      <p class="small" style="font-size:16px; margin-top:6px"><b>Обязуемся показать:</b> 15+ записей, 60%+ «пришёл».</p>
+    </div>
+  </div>
+  <div class="fill" style="margin-top:18px; color:#24221e"><b class="tag">ЗАПОЛНИТЬ</b> Контакт с партнёром: с кем говорили (должность), дата, что ответили. Если договорённости нет, так и пишем.</div>
+  <div class="num">10</div>
+</section>
+
+</body>
+</html>

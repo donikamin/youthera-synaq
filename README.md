@@ -8,7 +8,7 @@
   - код `DEMO-2026` одинаковый у всех пяти демо-организаций
 - **Метрика онлайн:** https://synaq-shakhtinsk.vercel.app/#/metrics
 - **Журналы:** [интервью](docs/interviews.md), [тестирование](docs/tests.md)
-- **Презентация:** [docs/presentation.pdf](docs/presentation.pdf)
+- **Презентация:** [docs/presentation.pdf](docs/presentation.pdf). Исходник: [docs/slides/index.html](docs/slides/index.html), сборка PDF: `node docs/slides/build-pdf.mjs`
 
 > Стадия: **прототип**. Основной сценарий работает по живой ссылке на настоящей базе данных. Организации в продукте реальные, но **ни одна пока не подтвердила участие**. Слоты проб тестовые, и в интерфейсе они помечены «демо».
 

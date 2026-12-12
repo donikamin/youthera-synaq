@@ -32,7 +32,7 @@ function PathCard({ m, hidePct }: { m: Match; hidePct?: boolean }) {
           {!hidePct && m.reasons.length > 0 && <p class="tiny" style="margin:6px 0 0">{t('because')}: {m.reasons.map(tagLabel).join(', ')}</p>}
           <div class="chips">
             <span class={'chip ' + (p.studyLocal ? 'ok' : 'grey')}>{t(p.studyLocal ? 'studyHere' : 'studyAway')}</span>
-            <span class="chip">~{fmtTenge(p.wage.value, lang.value)}</span>
+            <span class="chip" title={tr(p.wage.label)}>~{fmtTenge(p.wage.value, lang.value)} <span class="small muted">{t('wageChip')}</span></span>
             {m.noProbeForAge
               ? <span class="chip grey">{t('noProbeAge')}</span>
               : d && <span class="chip amber">📅 {d}</span>}
