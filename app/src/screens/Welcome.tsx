@@ -1,6 +1,7 @@
 import { x } from '../i18n';
 import { OPPS, ORGS } from '../data/opps';
 import { googleOn, signInGoogle, session } from '../auth';
+import { startDemo } from '../demo';
 
 // Первый экран приложения. Ценность сразу: можно смотреть всё без профиля и без регистрации.
 export function Welcome() {
@@ -15,6 +16,7 @@ export function Welcome() {
       <div class="stack-sm">
         <a class="btn primary block" href="#/start/0">{x('Подобрать под меня', 'Маған таңдау')}</a>
         <a class="btn block" href="#/feed">{x('Посмотреть без профиля', 'Профильсіз көру')}</a>
+        <button class="btn ghost block" onClick={startDemo}>▶ {x('Демо за 60 секунд', '60 секундтық демо')}</button>
         {googleOn.value && !session.value && (
           <button class="btn ghost block" onClick={signInGoogle}>
             <span aria-hidden="true" style={{ fontWeight: 700 }}>G</span> {x('Войти через Google, чтобы не потерять профиль', 'Профиль жоғалмауы үшін Google арқылы кіру')}

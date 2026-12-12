@@ -6,6 +6,7 @@ import { checkSlot, TYPE_MIN_AGE, type SlotIssue } from '../logic/safety';
 import { fmtDateTime } from '../logic/format';
 import { loadSlots } from '../state';
 import { ROLES } from '../profile';
+import { inDemo } from '../demo';
 
 // Кабинет организации: заявки, ответ человеку, отметка «пришёл» (после неё можно оставить отзыв)
 // и новые даты. Код хранится только в этой вкладке: закрыл вкладку = вышел.
@@ -27,7 +28,8 @@ const ST: Record<string, [string, string]> = {
 
 function Login({ onIn }: { onIn: (s: Sess) => void }) {
   const [org, setOrg] = useState(BOOKABLE_ORGS[0].id);
-  const [code, setCode] = useState('');
+  // в демо для жюри код тестовых организаций подставлен заранее
+  const [code, setCode] = useState(inDemo() ? 'DEMO-2026' : '');
   const [err, setErr] = useState(false);
   const [busy, setBusy] = useState(false);
   const submit = async () => {

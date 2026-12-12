@@ -23,7 +23,7 @@ export function compareCities(opts: { withParents: boolean; cityIds?: string[] }
     return {
       city, wage: city.wage, rent,
       left: city.wage - rent,
-      leftNet: Math.round(city.wage * NET_SHARE - rent),
+      leftNet: Math.round(city.wage * (city.net ?? NET_SHARE) - rent),
     };
   });
 }
