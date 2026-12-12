@@ -1,6 +1,12 @@
 # Мүмкіндік: экскурсии, пробы и работа для молодёжи Павлодарской области
 
+Команда «Nomads» · YouthEra Hackathon 2026
+
+## О проекте
+
 Подросток или выпускник из Павлодара, Экибастуза, Аксу или любого из 10 районов области за 2 минуты без регистрации видит, что есть рядом: экскурсии на заводы, дни открытых дверей, кружки, поступление, сезонную работу. Каждая возможность объясняет, почему она подходит, где она, что нужно, чтобы попасть. Дальше один шаг до реального действия: готовое письмо организации в WhatsApp, Telegram или Instagram, или запись на встречу, которую организация подтверждает в своём кабинете.
+
+## Демо
 
 - **Сайт:** https://mumkindik-pavlodar.vercel.app (лендинг) → **приложение:** https://mumkindik-pavlodar.vercel.app/app.html
   - казахский и русский, работает как приложение на Android, без магазина;
@@ -116,7 +122,7 @@
 - **Запись на сервере** (`create_request` в [supabase/migrations/004_mumkindik_pavlodar.sql](supabase/migrations/004_mumkindik_pavlodar.sql)) проверяет согласие родителей, возраст, свободные места, дубли и лимит активных записей. Эти проверки нельзя обойти из браузера.
 - **Без интернета:** приложение кешируется Service Worker'ом и открывается офлайн; запись без сети встаёт в очередь и уходит, когда сеть появится.
 
-## Запуск
+## Как запустить
 
 **Живая ссылка:** https://mumkindik-pavlodar.vercel.app. Открывается без входа.
 
@@ -130,7 +136,10 @@
 Локальный запуск (Node.js 20+):
 
 ```bash
-cd app
+git clone https://github.com/hackathon-kz/youthera-hackathon-2026-362-nomads.git
+cd youthera-hackathon-2026-362-nomads/app
+# .env не нужен: без него приложение ходит в нашу демо-базу.
+# Для своей базы: cp ../.env.example .env и впишите свои значения
 npm ci
 npm run dev        # http://localhost:5173 (лендинг), http://localhost:5173/app.html (приложение)
 npm test           # 26 модульных тестов логики
@@ -140,9 +149,41 @@ node scripts/api-smoke.mjs   # 15 проверок живого бэкенда: 
 
 По умолчанию локальная версия ходит в ту же базу Supabase. Публичный ключ безопасен: доступ ограничен правилами базы. Свою базу: примените `supabase/migrations/*.sql` и `supabase/seed_pavlodar.sql`, укажите `VITE_SUPABASE_URL` и `VITE_SUPABASE_KEY` в `app/.env`.
 
+## Переменные окружения
+
+Все переменные перечислены в [.env.example](.env.example) (копия в [app/.env.example](app/.env.example)), настоящих секретов в репозитории нет:
+
+| Переменная | Что это | Обязательна |
+|---|---|---|
+| `VITE_SUPABASE_URL` | адрес проекта Supabase | нет: по умолчанию наша демо-база |
+| `VITE_SUPABASE_KEY` | публичный (publishable) ключ Supabase. Он попадает в браузер по определению; доступ к данным ограничен RLS и функциями базы | нет: по умолчанию ключ демо-базы |
+
+Секретов (service role, пароли) приложению не нужно: всё, что требует прав, делают функции базы с проверкой кода организации.
+
+## Структура проекта
+
+```
+app/                     приложение и лендинг
+  public/index.html      лендинг (статичный HTML и CSS)
+  public/sw.js           Service Worker: работа без интернета
+  src/main.tsx           вход, роутер, вкладки
+  src/screens/           экраны: Welcome, Onboarding, Feed, OppView, Book, Me, Money, Path, MapTab, Org, Info
+  src/data/              данные с источниками: opps.ts (организации и возможности), region.ts, money.ts, paths.ts
+  src/logic/             логика без интерфейса: rank.ts (баллы), safety.ts (правила безопасности), money.ts, template.ts
+  src/logic/logic.test.ts  26 модульных тестов
+  src/demo.tsx           демо для жюри
+  src/api.ts             запросы к Supabase без SDK, очередь заявок офлайн
+  scripts/api-smoke.mjs  проверки живого бэкенда
+supabase/migrations/     схема базы, правила доступа (RLS) и функции, по порядку 001–006
+supabase/seed_pavlodar.sql  организации и демо-слоты
+docs/                    журналы интервью, тестов, опрос, пилот, аналоги, разбор кода, презентация
+```
+
 Вход через Google включается в Supabase: Authentication → Providers → Google (Client ID и Secret из Google Cloud, redirect URL `https://jrfaocniawfwzypmlyvu.supabase.co/auth/v1/callback`), и в Authentication → URL Configuration добавить адрес сайта. Пока провайдер выключен, кнопка Google в приложении просто не показывается.
 
-## Архитектура и стек
+## Стек и архитектура
+
+**Стек:** TypeScript, Preact и @preact/signals, Vite, Vitest; Supabase (PostgreSQL, RLS, функции на PL/pgSQL); хостинг Vercel; виджет Яндекс Карт. Без ИИ внутри продукта.
 
 ```
 Телефон пользователя / организации
@@ -151,8 +192,8 @@ node scripts/api-smoke.mjs   # 15 проверок живого бэкенда: 
        ├─ локально: возможности, организации, районы, зарплаты (app/src/data) и логика (app/src/logic)
        ├─ карта и панорама: виджет Яндекс Карт в iframe, грузится только по нажатию
        └─ HTTPS → Supabase (PostgreSQL)
-             ├─ таблицы: orgs, slots, bookings, events, feedback, complaints, profiles (RLS включён везде)
-             └─ функции: create_request, get_booking, org_bookings, org_set_status, org_add_slot, get_metrics
+             ├─ таблицы: orgs, slots, bookings, events, feedback, complaints, profiles, opp_proposals (RLS включён везде)
+             └─ функции: create_request, get_booking, org_bookings, org_set_status, org_add_slot, org_propose_opp, get_metrics
 Хостинг: Vercel (статические файлы), Supabase (база, eu-central-1)
 ```
 
@@ -233,12 +274,12 @@ node scripts/api-smoke.mjs   # 15 проверок живого бэкенда: 
 
 - **Организации не подтвердили участие.** Слоты тестовые. Реальная встреча будет только после договорённости, см. [docs/pilot.md](docs/pilot.md).
 - Коды организаций в демо одинаковые (`DEMO-2026`), нет ограничения частоты запросов.
-- Уведомления только внутри приложения (новые возможности, статус записи). Push и Telegram-бот не сделаны.
+- Уведомления только внутри приложения (новые возможности, статус записи). Push и Telegram-бот не сделаны: Telegram-уведомления организациям — первый шаг пилота, план в [docs/pilot.md](docs/pilot.md).
 - Организации предлагают возможности через кабинет, но в ленту их добавляет команда после проверки: каталог пока живёт в коде (`app/src/data/opps.ts`). Приём предложений заработает после применения миграции `006_opp_proposals.sql` к базе; до этого кабинет показывает «скоро включится».
 - Казахские тексты нужно вычитать носителю языка. **[ЗАПОЛНИТЬ: кто вычитал]**
 - Вход через Google работает после включения провайдера в Supabase (инструкция выше).
 
-## Команда и роли
+## Команда
 
 **[ЗАПОЛНИТЬ: имена, класс, роль, что сделал каждый]**
 
