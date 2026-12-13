@@ -34,6 +34,7 @@ export function Onboarding({ step: stepRaw }: { step?: string }) {
   const set = (patch: Partial<Profile>) => setP({ ...p, ...patch });
   const next = () => {
     saveProfile(p);
+    logEvent('ob_step', String(step));
     go(step === 0 && p.role === 'employer' ? '/org' : `/start/${step + 1}`);
   };
   const back = () => (step === 0 ? go('/') : go(`/start/${step - 1}`));

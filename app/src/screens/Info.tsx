@@ -44,6 +44,7 @@ export function Metrics() {
         'Басты метрика: профиль толтырып, жергілікті ұйымға нақты қадам жасағандар үлесі: үлгімен жазды, байланысты ашты не жазылды.')}</p>
       <p class="small muted">{x('Считаем случайные id устройств, а не людей. Устройства команды и тестовые запуски исключены. Отсчёт с 13 декабря 2026.', 'Адамдарды емес, құрылғылардың кездейсоқ id-ін санаймыз. Команда құрылғылары мен сынақ іске қосулары алынып тасталған. Есеп 2026 жылғы 13 желтоқсаннан.')}</p>
       <SurveyStats />
+      <OnboardingFunnel />
       {err && <div class="card bad">{x('Не загрузилось. Проверь интернет.', 'Жүктелмеді. Интернетті тексер.')}</div>}
       {m && (
         <>
@@ -68,6 +69,31 @@ export function Metrics() {
 }
 
 type SS = { total: number; reached: number; barriers: Record<string, number>; sources: Record<string, number>; by_plan: Record<string, number>; interests: Record<string, number> };
+const OB_STEPS: [string, string][] = [['Кто ты', 'Сен кімсің'], ['Возраст', 'Жасың'], ['Где живёшь', 'Қайда тұрасың'], ['Интересы', 'Қызығушылықтар'], ['Цели, время, расстояние', 'Мақсат, уақыт, қашықтық'], ['О себе', 'Өзің туралы']];
+
+/** Где бросают анкету: сколько устройств прошло каждый шаг. Опрос и анкета — разные вещи. */
+function OnboardingFunnel() {
+  const [f, setF] = useState<{ steps: Record<string, number>; done: number } | null>(null);
+  useEffect(() => { rpc<{ steps: Record<string, number>; done: number }>('get_onboarding_funnel').then(setF).catch(() => {}); }, []);
+  if (!f) return null;
+  const rows: [string, number][] = [...OB_STEPS.map(([ru, kk], i): [string, number] => [`${i + 1}. ${x(ru, kk)}`, f.steps[String(i)] ?? 0]), [x('Анкета готова', 'Сауалнама дайын'), f.done]];
+  const top = Math.max(1, ...rows.map((r) => r[1]));
+  return (
+    <section class="card stack-sm">
+      <span class="label">{x('Анкета подбора: на каком шаге бросают', 'Таңдау сауалнамасы: қай қадамда тастайды')}</span>
+      <p class="small muted">{x('Опрос (8 вопросов) и анкета подбора (7 шагов) — разные вещи: прошедший опрос не обязательно заполняет профиль. Счёт шагов с 13.12.2026 18:50.', 'Сауалнама (8 сұрақ) пен таңдау сауалнамасы (7 қадам) бөлек: сауалнамадан өткен адам профиль толтырмауы мүмкін. Қадамдар 13.12.2026 18:50-ден бастап саналады.')}</p>
+      <div class="bars">
+        {rows.map(([label, v]) => (
+          <div class="bar-row">
+            <div class="row"><span class="small">{label}</span><span class="sp" /><b>{v}</b></div>
+            <div class="bar-track"><i class="left" style={{ width: `${Math.max(1, Math.round((v / top) * 100))}%` }} /></div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function SurveyStats() {
   const [s, setS] = useState<SS | null>(null);
   useEffect(() => { rpc<SS>('get_survey_stats').then(setS).catch(() => {}); }, []);
