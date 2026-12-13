@@ -35,6 +35,8 @@ export function kmShort(km: number): string {
 }
 
 export function travelText(km: number): string {
+  // до ~1,5 км честнее сказать «пешком»: дорога ≈ 1,3 × прямая, шаг 5 км/ч
+  if (km < 1.5) { const w = Math.max(3, Math.round((km * 1.3) / 5 * 60)); return x(`пешком ~${w} мин`, `жаяу ~${w} мин`); }
   const m = travelMinutes(km);
   const t = m < 60 ? x(`${m} мин`, `${m} мин`) : x(`${Math.floor(m / 60)} ч ${m % 60 ? `${m % 60} мин` : ''}`.trim(), `${Math.floor(m / 60)} сағ ${m % 60 ? `${m % 60} мин` : ''}`.trim());
   return km < 25 ? x(`в среднем ${t} на автобусе`, `автобуспен орта есеппен ${t}`) : x(`в среднем ${t} в дороге`, `жолда орта есеппен ${t}`);
@@ -44,7 +46,7 @@ export function travelText(km: number): string {
 export function distLine(km: number, exact: boolean, p: Pick<Profile, 'place'>): string {
   const pl = placeById(p.place);
   const from = exact ? x('от тебя', 'сенен') : pl ? x(`от центра: ${tr(pl.name)}`, `${tr(pl.name)} орталығынан`) : '';
-  return `${exact ? '' : '≈ '}${kmShort(km)} ${from} · ${travelText(km)}`;
+  return `${exact || km < 1 ? '' : '≈ '}${kmShort(km)} ${from} · ${travelText(km)}`;
 }
 
 /** Когда: «25 июня – 22 августа 2027», с пометкой, если дата по прошлому году. */
@@ -64,7 +66,7 @@ export function whyText(s: Scored, p: Profile): string {
     if (r.k === 'interest') { const i = INTERESTS.find((v) => v.id === r.v)!; parts.push(x(`ты отметил(а) «${low(i.name.ru)}»`, `сен «${low(i.name.kk)}» деп белгіледің`)); }
     if (r.k === 'text') { const i = INTERESTS.find((v) => v.id === r.v)!; parts.push(x(`в твоих словах есть «${low(i.name.ru)}»`, `өз сөзіңде «${low(i.name.kk)}» бар`)); }
     if (r.k === 'goal') { const g = GOALS.find((v) => v.id === r.v)!; parts.push(x(`это прямо под цель «${low(g.name.ru)}»`, `бұл «${low(g.name.kk)}» мақсатына дәл сай`)); }
-    if (r.k === 'near') parts.push(x(`это ${r.exact ? '' : 'примерно '}${kmShort(r.km)} от ${r.exact ? 'тебя' : 'твоего места'}`, `бұл ${r.exact ? 'сенен' : 'тұрған жеріңнен шамамен'} ${kmShort(r.km)}`));
+    if (r.k === 'near') parts.push(x(`это ${r.exact || r.km < 1 ? '' : 'примерно '}${kmShort(r.km)} от ${r.exact ? 'тебя' : 'твоего места'}`, `бұл ${r.exact ? 'сенен' : 'тұрған жеріңнен'} ${r.exact || r.km < 1 ? '' : 'шамамен '}${kmShort(r.km)}`));
     if (r.k === 'first_step') parts.push(x('опыт не нужен, это лёгкий первый шаг', 'тәжірибе керек емес, бұл жеңіл алғашқы қадам'));
     if (r.k === 'experience') parts.push(x('твой опыт тут пригодится', 'тәжірибең мұнда керек болады'));
     if (r.k === 'soon') parts.push(x(`ближайшая дата скоро: ${fmtDay(r.date, lang.value)}`, `жақын күні таяу: ${fmtDay(r.date, lang.value)}`));
