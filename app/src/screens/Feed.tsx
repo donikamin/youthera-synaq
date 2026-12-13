@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { x, tr, lang } from '../i18n';
 import { profile, PLANS, RANGES, markSeen, seenAt } from '../profile';
 import { TYPES, oppById, orgById, typeById, type OppType } from '../data/opps';
-import { placeById, nearestPlace } from '../data/region';
+import { placeById, nearestPlace, inRegion } from '../data/region';
 import { rankOpps, pickPlan } from '../logic/rank';
 import { slots, slotsLoaded, slotsOffline } from '../state';
 import { fmtDateTime } from '../logic/format';
@@ -53,6 +53,14 @@ export function Feed() {
           <a class="chip" href="#/start/0" style={{ textDecoration: 'none' }}>✎ {x('изменить', 'өзгерту')}</a>
         </div>
       </section>
+
+      {place && !inRegion(place) && !p.geo && (
+        <div class="card accent stack-sm">
+          <b>{x(`Ты сейчас в городе ${tr(place.name)}`, `Сен қазір ${tr(place.name)} қаласындасың`)}</b>
+          <span class="small">{x('Ниже то, что ждёт дома, в Павлодарской области: на каникулы, на практику или если решишь вернуться. Расстояние считаем от твоего города, чтобы было видно, сколько ехать.', 'Төменде үйде, Павлодар облысында не күтіп тұрғаны: демалысқа, практикаға не оралсаң. Қанша жүру керегі көрінсін деп қашықтықты сенің қалаңнан есептейміз.')}</span>
+          <a class="link small" href="#/money">{x('Сравнить деньги: здесь и дома', 'Ақшаны салыстыру: мұнда және үйде')}</a>
+        </div>
+      )}
 
       {!p.geo ? (
         <div class="card soft row">

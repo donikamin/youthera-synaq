@@ -94,7 +94,7 @@ export function scoreOpp(o: Opp, p: Profile, extraText = '', now = new Date()): 
   const org = orgById(o.org);
   let km: number | null = null;
   const exact = !!home?.exact;
-  if (home && org) {
+  if (home && org && !org.everywhere) {
     km = Math.round(distanceKm(home.pt, org) * 10) / 10;
     const [close, limit] = RANGE_KM[p.range ?? 'city'];
     if (km <= close) { score += 15; reasons.push({ k: 'near', km, exact }); }

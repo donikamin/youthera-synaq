@@ -16,9 +16,9 @@ export function MapTab() {
   const [on, setOn] = useState(!saveData);
 
   const orgs = useMemo(() => ORGS.filter((o) => area === 'all' || o.place === area)
-    .map((o) => ({ o, km: home ? distanceKm(home.pt, o) : null, n: OPPS.filter((q) => q.org === o.id).length }))
+    .map((o) => ({ o, km: home && !o.everywhere ? distanceKm(home.pt, o) : null, n: OPPS.filter((q) => q.org === o.id).length }))
     .filter((v) => v.n > 0)
-    .sort((a, b) => (a.km ?? 0) - (b.km ?? 0)), [area, p.geo, p.place]);
+    .sort((a, b) => (a.km ?? 1e6) - (b.km ?? 1e6)), [area, p.geo, p.place]);
   const pts = orgs.map(({ o }) => `${o.lon}%2C${o.lat}%2Cpm2gnm`);
   if (p.geo) pts.push(`${p.geo.lon}%2C${p.geo.lat}%2Cpm2rdl`);
   const regional = inRegion(placeById(p.place));

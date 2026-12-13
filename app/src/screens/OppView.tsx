@@ -9,6 +9,7 @@ import { buildMessage, igDirect, waShare, tgShare, mailto, yandexMap, yandexPano
 import { scoreOpp } from '../logic/rank';
 import { eligible } from '../logic/safety';
 import { fmtDateTime } from '../logic/format';
+import { icsFor, downloadIcs } from '../logic/share';
 import { reasonText, blockText, Stars, distLine, dateLabel, whyText } from '../ui';
 
 const APP_URL = 'https://mumkindik-pavlodar.vercel.app';
@@ -54,6 +55,17 @@ export function OppView({ id }: { id: string }) {
     } else copy();
   };
 
+  const link = `${location.origin}/app.html#/o/${o.id}`;
+  const friendMsg = x(
+    `Пойдём вместе? «${tr(o.title)}», ${tr(org.name)}. ${dl ?? tr(o.when)}. ${tr(o.cost)}. Подробно: ${link}`,
+    `Бірге барамыз ба? «${tr(o.title)}», ${tr(org.name)}. ${dl ?? tr(o.when)}. ${tr(o.cost)}. Толығырақ: ${link}`);
+  const ics = icsFor(o, tr(o.title), `${tr(org.name)}, ${tr(org.address)}`, tr(o.when), link);
+  const invite = async () => {
+    logEvent('friend_invite', o.id);
+    if (navigator.share) { try { await navigator.share({ text: friendMsg }); } catch { /* закрыли */ } }
+    else window.open(waShare(friendMsg), '_blank', 'noopener');
+  };
+
   return (
     <div class="page stack-lg fade">
       <a class="link small" href="#/feed">← {x('Лента', 'Лента')}</a>
@@ -83,10 +95,16 @@ export function OppView({ id }: { id: string }) {
         <div class="key-row"><span class="label">📍 {x('Где', 'Қайда')}</span>
           <span><b>{tr(org.address)}</b>{place ? <span class="small muted"> · {tr(place.name)}</span> : null}
             {s.km !== null && <span class="small" style={{ display: 'block' }}>{distLine(s.km, s.exact, p)}</span>}
+            {org.everywhere && <span class="small" style={{ display: 'block' }}>{x('Иди в отделение в своём городе или районе. На карте показан центр Павлодара.', 'Өз қалаңдағы не ауданыңдағы бөлімшеге бар. Картада Павлодар орталығы көрсетілген.')}</span>}
             {org.approx && <span class="small muted" style={{ display: 'block' }}>{x('Точка на карте примерная: точный вход уточни по телефону или в 2ГИС.', 'Картадағы нүкте шамамен: нақты кіре берісті телефон не 2ГИС арқылы нақтыла.')}</span>}</span></div>
         <div class="key-row"><span class="label">⏱ {x('Сколько длится', 'Ұзақтығы')}</span><span>{tr(o.duration)}</span></div>
         <div class="key-row"><span class="label">₸ {x('Стоимость', 'Бағасы')}</span><span>{tr(o.cost)}{o.money && <b style={{ display: 'block' }}>{tr(o.money)}</b>}</span></div>
         <div class="key-row"><span class="label">👤 {x('Возраст', 'Жасы')}</span><span>{o.maxAge ? `${o.minAge}–${o.maxAge}` : `${o.minAge}+`}</span></div>
+        <div class="row wrap">
+          <button class="btn sm" onClick={invite}>👋 {x('Позвать друга', 'Досыңды шақыру')}</button>
+          {ics && <button class="btn sm" onClick={() => { downloadIcs(ics, o.id); logEvent('calendar_added', o.id); say(x('Файл календаря скачан: открой его', 'Күнтізбе файлы жүктелді: оны аш')); }}>🗓 {x('В календарь', 'Күнтізбеге')}</button>}
+        </div>
+        <p class="small muted">{x('Одному идти неловко? Позови друга: ему придёт ссылка с датой и адресом.', 'Жалғыз бару ыңғайсыз ба? Досыңды шақыр: оған күні мен мекенжайы бар сілтеме барады.')}</p>
       </section>
 
       <section class="stack-sm">

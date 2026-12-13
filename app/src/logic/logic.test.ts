@@ -78,6 +78,18 @@ describe('подбор (rank)', () => {
   });
 });
 
+describe('места', () => {
+  it('все 87 городов Казахстана плюс область, id не повторяются, точки внутри страны', async () => {
+    const { PLACES } = await import('../data/region');
+    expect(PLACES.filter((p) => p.kind === 'kz').length).toBe(87);
+    expect(new Set(PLACES.map((p) => p.id)).size).toBe(PLACES.length);
+    for (const p of PLACES.filter((v) => v.kind !== 'abroad')) {
+      expect(p.lat, p.id).toBeGreaterThan(40); expect(p.lat, p.id).toBeLessThan(56);
+      expect(p.lon, p.id).toBeGreaterThan(46); expect(p.lon, p.id).toBeLessThan(88);
+    }
+  });
+});
+
 describe('безопасность', () => {
   it('работу не показываем 14-летнему', () => {
     expect(eligible(oppById('bakhcha-job')!, { age: '14-15', role: 'school' })).toBe('too_young');
@@ -154,5 +166,27 @@ describe('шаблон сообщения', () => {
   it('ссылки собираются без сырых пробелов', () => {
     expect(waShare('Привет мир')).not.toContain(' ');
     expect(yandexPanorama(52.28, 76.94)).toContain('panorama%5Bpoint%5D=76.94%2C52.28');
+  });
+});
+
+import { icsFor } from './share';
+describe('календарь', () => {
+  it('событие на весь период, конец следующим днём, без даты нет файла', () => {
+    const o = { id: 'x', date: '2027-06-25', dateEnd: '2027-08-22' } as any;
+    const t = icsFor(o, 'Приём, колледж', 'Павлодар; центр', 'когда', 'https://a/b', new Date('2026-12-13T00:00:00Z'))!;
+    expect(t).toContain('DTSTART;VALUE=DATE:20270625');
+    expect(t).toContain('DTEND;VALUE=DATE:20270823');
+    expect(t).toContain('SUMMARY:Приём\\, колледж');
+    expect(t).toContain('LOCATION:Павлодар\\; центр');
+    expect(icsFor({ id: 'y' } as any, 'a', 'b', 'c', 'd')).toBeNull();
+  });
+});
+
+describe('организации «в каждом районе»', () => {
+  it('центру занятости не приписываем «рядом»', () => {
+    const o = OPPS.find((v) => v.org === 'enbek')!;
+    const s = scoreOpp(o, P({ age: '16-17', role: 'school', place: 'pavlodar' }));
+    expect(s.km).toBeNull();
+    expect(s.reasons.some((r) => r.k === 'near' || r.k === 'far')).toBe(false);
   });
 });

@@ -21,7 +21,7 @@ const GROUPS: { kind: PlaceKind; name: { ru: string; kk: string } }[] = [
   { kind: 'city', name: { ru: 'Города области', kk: 'Облыс қалалары' } },
   { kind: 'district', name: { ru: 'Районные центры', kk: 'Аудан орталықтары' } },
   { kind: 'village', name: { ru: 'Посёлки и сёла', kk: 'Кенттер мен ауылдар' } },
-  { kind: 'kz', name: { ru: 'Другие города Казахстана: если учишься или работаешь там', kk: 'Қазақстанның басқа қалалары: сонда оқысаң не жұмыс істесең' } },
+  { kind: 'kz', name: { ru: 'Все города Казахстана: если учишься или работаешь там', kk: 'Қазақстанның барлық қалалары: сонда оқысаң не жұмыс істесең' } },
   { kind: 'abroad', name: { ru: 'За рубежом', kk: 'Шетелде' } },
 ];
 
@@ -30,6 +30,7 @@ export function Onboarding({ step: stepRaw }: { step?: string }) {
   const total = 7;
   const step = Math.min(total - 1, Math.max(0, Number(stepRaw) || 0));
   const [find, setFind] = useState('');
+  const [allKz, setAllKz] = useState(false);
   const set = (patch: Partial<Profile>) => setP({ ...p, ...patch });
   const next = () => {
     saveProfile(p);
@@ -104,19 +105,23 @@ export function Onboarding({ step: stepRaw }: { step?: string }) {
             </button>
             <p class="small muted">{x('Точка останется только в телефоне: так расстояние до ПНХЗ или хаба будет точным, а не от центра города.', 'Нүкте тек телефонда қалады: сонда ПМХЗ-ға не хабқа дейінгі қашықтық қала орталығынан емес, дәл болады.')}</p>
             {p.geo && <div class="card accent small">{x(`Нашли: рядом с местом «${tr(nearestPlace(p.geo).name)}». Расстояния будут от тебя.`, `Таптық: «${tr(nearestPlace(p.geo).name)}» маңында. Қашықтық сенен есептеледі.`)}</div>}
-            <input type="search" value={find} onInput={(e) => setFind((e.target as HTMLInputElement).value)} placeholder={x('Найти: Майкаин, Астана, Омск…', 'Іздеу: Майқайың, Астана, Омбы…')} aria-label={x('Поиск места', 'Жерді іздеу')} />
+            <input type="search" value={find} onInput={(e) => setFind((e.target as HTMLInputElement).value)} placeholder={x('Найти: Майкаин, Рудный, Карагандинская…', 'Іздеу: Майқайың, Рудный, Қарағанды…')} aria-label={x('Поиск места', 'Жерді іздеу')} />
             {GROUPS.map((g) => {
-              const items = PLACES.filter((pl) => pl.kind === g.kind && (!find.trim() || `${pl.name.ru} ${pl.name.kk}`.toLowerCase().includes(find.trim().toLowerCase())));
-              if (!items.length) return null;
+              const q = find.trim().toLowerCase();
+              const all = PLACES.filter((pl) => pl.kind === g.kind && (!q || `${pl.name.ru} ${pl.name.kk} ${pl.region?.ru ?? ''} ${pl.region?.kk ?? ''}`.toLowerCase().includes(q)));
+              if (!all.length) return null;
+              const long = g.kind === 'kz' && !q && !allKz;
+              const items = long ? all.filter((pl, i) => i < 12 || pl.id === p.place) : all;
               return (
                 <div class="stack-sm">
-                  <div class="label">{tr(g.name)}</div>
+                  <div class="label">{tr(g.name)}{g.kind === 'kz' ? ` · ${all.length}` : ''}</div>
                   <div class="row wrap">
                     {items.map((pl) => (
                       <button class="pill" aria-pressed={p.place === pl.id} onClick={() => set({ place: pl.id, geo: null })}>
-                        {tr(pl.name)}{pl.region ? <span class="muted"> · {tr(pl.region)}</span> : null}
+                        {tr(pl.name)}{pl.region && pl.kind !== 'kz' ? <span class="muted"> · {tr(pl.region)}</span> : null}
                       </button>
                     ))}
+                    {long && <button class="pill" onClick={() => setAllKz(true)}>{x(`Все ${all.length} городов`, `Барлық ${all.length} қала`)} ▾</button>}
                   </div>
                 </div>
               );

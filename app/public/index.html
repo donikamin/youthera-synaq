@@ -39,7 +39,38 @@
 <link rel="modulepreload" href="assets/moments/lib.js">
 <link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
 <style>
-/* hero window: the app's feed over a photograph of the region (page CSS inside the visual) */
+/* hero: настоящие экраны приложения в телефонах, поднимаются при загрузке */
+.phones { display: flex; justify-content: center; align-items: flex-start; gap: clamp(16px, 3vw, 36px); width: min(900px, calc(100% - 2 * var(--s-6))) !important; }
+.phone { margin: 0; width: clamp(200px, 22vw, 270px); border-radius: 30px; border: 7px solid #0d0d0d; background: #0d0d0d; overflow: hidden; box-shadow: 0 30px 70px rgb(0 0 0 / .35); animation: phoneup .9s cubic-bezier(.2,.7,.2,1) both; }
+.phone img { display: block; width: 100%; height: auto; }
+.phone--side { margin-top: 48px; animation-delay: .15s; }
+.phone--side:last-child { animation-delay: .3s; }
+.phone--mid { animation-name: phoneup, phonefloat; animation-duration: .9s, 5s; animation-delay: 0s, 1s; animation-iteration-count: 1, infinite; animation-timing-function: cubic-bezier(.2,.7,.2,1), ease-in-out; }
+@keyframes phoneup { from { opacity: 0; transform: translateY(60px); } to { opacity: 1; transform: none; } }
+@keyframes phonefloat { 0%,100% { transform: none; } 50% { transform: translateY(-8px); } }
+.hero--centred .hero__window:has(.phones) { min-height: clamp(300px, 40svh, 420px); }
+@media (max-width: 760px) { .phone--side { display: none; } .phone { width: min(240px, 70vw); } }
+/* каталог */
+.cats { row-gap: var(--s-4); }
+.card.cat { display: grid; gap: 8px; align-content: start; text-decoration: none; color: inherit; padding: 24px; }
+.cat__ic { font-size: 34px; line-height: 1; }
+.cat p { margin: 0; }
+.cat__src { font-size: 13px; color: var(--muted, #666); margin-top: 4px; }
+.card.cat:hover .cat__ic { animation: wiggle .5s ease; }
+@keyframes wiggle { 30% { transform: rotate(-8deg) scale(1.1); } 60% { transform: rotate(6deg); } }
+/* опрос */
+.survey { align-items: center; }
+.survey__qs { display: flex; flex-wrap: wrap; gap: 8px; }
+.survey__phone { display: flex; justify-content: center; }
+.survey__phone .phone { width: clamp(220px, 24vw, 290px); animation: none; }
+@media (max-width: 760px) { .survey__phone { display: none; } }
+.survey__qs span { display: block; padding: 10px 14px; border-radius: 999px; font-size: 15px; background: var(--surface, #fff); border: 1px solid var(--line, #e5e5e5); font-weight: 500; animation: rowin .6s ease both; }
+.survey__qs span:nth-child(2) { animation-delay: .15s; } .survey__qs span:nth-child(3) { animation-delay: .3s; } .survey__qs span:nth-child(4) { animation-delay: .45s; }
+.frame--fit { min-height: 0 !important; height: auto !important; align-self: center; padding: 32px; }
+.frame--fit .bars { padding: 0; }
+@media (prefers-reduced-motion: reduce) { .phone, .survey__qs span { animation: none !important; } }
+
+/* hero window */
 .hero__window { position: relative; overflow: hidden; }
 .hero__window > .hero__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 section.hero .hero__c .hero__lead, .t-lead { color: var(--ink); }
@@ -134,10 +165,11 @@ section.hero .hero__c .hero__lead, .t-lead { color: var(--ink); }
     <a class="skip-link" href="#top">К содержанию</a>
     <a class="nav__logo" href="#top"><span class="mark mark--initial" aria-hidden="true">М</span>Мүмкіндік</a>
     <nav class="nav__links" aria-label="Разделы">
-      <div class="nav__item"><a class="nav__link" href="#feed">Лента</a></div>
+      <div class="nav__item"><a class="nav__link" href="#feed">Каталог</a></div>
       <div class="nav__item"><a class="nav__link" href="#steps">Как это работает</a></div>
       <div class="nav__item"><a class="nav__link" href="#money">Деньги</a></div>
       <div class="nav__item"><a class="nav__link" href="#region">Регион</a></div>
+      <div class="nav__item"><a class="nav__link" href="#survey">Опрос</a></div>
       <div class="nav__item"><a class="nav__link" href="#faq">Вопросы</a></div>
     </nav>
     <div class="nav__actions">
@@ -158,20 +190,12 @@ section.hero .hero__c .hero__lead, .t-lead { color: var(--ink); }
         <p class="hero__lead">51 возможность в 43 организациях: бесплатные секции, молодёжные центры всех районов, приём в колледжи, летняя работа и заводы. Семь вопросов, и приложение скажет, куда тебе лучше пойти, когда и как добраться.</p>
         <div class="btn-row"><a class="btn btn--primary" href="app.html#/start/0">Начать подбор<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="app.html#/feed">Открыть ленту</a></div>
       </div>
-      <div class="hero__window" role="img" aria-label="Лента Мүмкіндік для девятиклассницы из Аксу: три возможности с причинами, почему они подходят">
+      <div class="hero__window" role="img" aria-label="Три экрана приложения: лучшее место для школьницы из Павлодара с объяснением, карточка бесплатной секции бокса и расчёт первого месяца на минимальной зарплате">
         <img class="hero__photo" src="assets/img/photo-f8032536.jpg" srcset="assets/img/photo-f8032536-500.jpg 500w, assets/img/photo-f8032536-960.jpg 960w, assets/img/photo-f8032536-1280.jpg 1280w, assets/img/photo-f8032536.jpg 1920w" sizes="(max-width: 639px) 100vw, 1280px" width="1920" height="1444" alt="" fetchpriority="high" decoding="async" data-source="stand-in" data-subject="the Irtysh river at Pavlodar">
-        <div class="ly-piece d-win feedwin" aria-hidden="true">
-          <div class="d-win__bar"><span class="d-win__dots"><i></i><i></i><i></i></span><span><b>Мүмкіндік</b> · Лента</span></div>
-          <div class="feedwin__body">
-            <div class="feedwin__side">
-              <div class="feedwin__hello"><b>9 подходят</b>школьница, 15 лет, Аксу</div>
-              <div class="feedwin__chips"><span>IT и ИИ</span><span>остаться в регионе</span><span>понять, кем быть</span></div>
-            </div>
-            <div class="feedwin__list" data-ly-steps="700">
-              <div class="opp-row"><div class="opp-row__top"><b>Встречи про ИИ в Pavlodar Hub</b><span class="opp-row__score">92</span></div><div class="opp-row__why"><span>твой интерес: ИИ</span><span>бесплатно</span><span>с 14 лет</span></div></div>
-              <div class="opp-row" data-step><div class="opp-row__top"><b>Профориентация в Торайгыров университете</b><span class="opp-row__score">84</span></div><div class="opp-row__why"><span>для 7–11 классов</span><span>цель: понять, кем быть</span></div></div>
-            </div>
-          </div>
+        <div class="ly-piece phones" aria-hidden="true">
+          <figure class="phone phone--side"><img src="assets/img/app-opp.webp" width="780" height="1560" alt="" decoding="async"></figure>
+          <figure class="phone phone--mid"><img src="assets/img/app-feed.webp" width="780" height="1560" alt="" decoding="async"></figure>
+          <figure class="phone phone--side"><img src="assets/img/app-money.webp" width="780" height="1560" alt="" decoding="async"></figure>
         </div>
       </div>
     </div></div>
@@ -186,75 +210,17 @@ section.hero .hero__c .hero__lead, .t-lead { color: var(--ink); }
 
   <section class="section" id="feed" aria-labelledby="feed-h">
     <div class="wrap">
-      <div class="grid">
-        <h2 id="feed-h" class="span-5">Лента под твой профиль. <span class="muted">Видно, за что каждый балл.</span></h2>
-        <div class="span-6 start-7 stack-4">
-          <p class="t-lead">Возраст, район, цель и интересы дают баллы. Возможности не по возрасту скрыты с объяснением. Открываешь карточку, пишешь организации готовым шаблоном, она отвечает в приложении.</p>
-          <a class="link" href="app.html#/feed">Посмотреть ленту без профиля</a>
-        </div>
+      <div class="section-head">
+        <h2 id="feed-h">Что уже есть в каталоге <span class="muted">Где, когда и что получишь.</span></h2>
+        <p>51 возможность, у каждой адрес, дата или правило записи, цена и ссылка на источник.</p>
       </div>
-      <div class="ui app fill" role="img" aria-label="Список возможностей со статусами и переписка с колледжем о пробе профессии" data-ui-pause-host>
-        <div class="app__pane app__pane--list">
-          <div class="ui ui-panel ui-win" data-ui="window" data-open="Новое" data-work="Пишешь" data-done="Записан">
-            <div class="ui-win__bar">
-              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="ui-win__crumb">Мүмкіндік <i>/</i> <b>Лента</b></span>
-              <span class="ui-spacer"></span>
-              <span class="ui-win__search" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg><span class="ui-win__ph">Поиск</span></span>
-            </div>
-            <div class="ui-win__body">
-              <nav class="ui-win__side" aria-hidden="true">
-                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 9h3l1 1.5h3l1-1.5h3"/><path d="M2.5 9 4 3.5h8L13.5 9v3.5h-11z"/></svg>Лента<em>51</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Скоро<em>4</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Записи<em>1</em></span>
-                <span class="ui-win__label">Типы</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Экскурсии</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Поступление</span>
-              </nav>
-              <div class="ui-win__main">
-                <div class="ui-win__cols" aria-hidden="true"><span>Где</span><span>Что</span><span>Статус</span><span>Км</span></div>
-                <ul class="ui-win__rows">
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">ER</span><span class="ui-win__who">Колледж «Ertis»</span><span class="ui-win__sub">Ветеринария, зоотехния</span><span class="ui-win__st" data-st>Новое</span><span class="ui-win__age">4</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">PH</span><span class="ui-win__who">Pavlodar Hub</span><span class="ui-win__sub">Встречи про ИИ</span><span class="ui-win__st" data-st>Новое</span><span class="ui-win__age">2</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">ТУ</span><span class="ui-win__who">Торайгыров университет</span><span class="ui-win__sub">День открытых дверей</span><span class="ui-win__st" data-st>Новое</span><span class="ui-win__age">3</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">ЖО</span><span class="ui-win__who">Жастар орталығы</span><span class="ui-win__sub">Бесплатные направления</span><span class="ui-win__st is-done" data-st>Записан</span><span class="ui-win__age">1</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">ПН</span><span class="ui-win__who">ПНХЗ</span><span class="ui-win__sub">Экскурсия на завод</span><span class="ui-win__st" data-st>Новое</span><span class="ui-win__age">9</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">ERG</span><span class="ui-win__who">ERG</span><span class="ui-win__sub">Алюминиевые заводы</span><span class="ui-win__st" data-st>Новое</span><span class="ui-win__age">12</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">БК</span><span class="ui-win__who">Богатырь Комир</span><span class="ui-win__sub">Смотровая разреза</span><span class="ui-win__st" data-st>Новое</span><span class="ui-win__age">140</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">БН</span><span class="ui-win__who">Баянаульский нацпарк</span><span class="ui-win__sub">Экотуризм</span><span class="ui-win__st" data-st>Новое</span><span class="ui-win__age">230</span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">ЦЗ</span><span class="ui-win__who">Центр занятости</span><span class="ui-win__sub">Молодёжная практика</span><span class="ui-win__st" data-st>Новое</span><span class="ui-win__age">2</span></li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="app__pane app__pane--open" data-ui-loop>
-          <div class="ui ui-panel ui-chat" data-ui="chat">
-            <div class="ui-head">
-              <span class="ui-avatar" data-tone="1" aria-hidden="true">ER</span>
-              <div class="ui-title">Колледж «Ertis» · приёмная комиссия</div>
-              <span class="ui-spacer"></span>
-            </div>
-            <div class="ui-chat__body">
-              <div class="ui-chat__day">Суббота, проба профессии</div>
-              <div class="ui-msg ui-msg--me" data-chat-q>
-                <span class="ui-msg__text">Здравствуйте! Мне 15 лет, я из Аксу, интересуюсь ветеринарией. Можно прийти на пробу в субботу вместе с мамой?</span>
-              </div>
-              <div class="ui-msg ui-msg--bot" data-chat-a>
-                <span class="ui-avatar ui-msg__av" data-tone="1" aria-hidden="true">ER</span>
-                <span class="ui-msg__col">
-                  <span class="ui-chat__answer">Здравствуйте! Да, ждём в субботу в 11:00 у главного входа. Возьмите удостоверение и сменную обувь.</span>
-                  <span class="ui-chat__srcs"><span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg>Запись подтверждена</span></span>
-                </span>
-              </div>
-              <div class="ui-msg ui-msg--me"><span class="ui-msg__text">Спасибо, будем!</span></div>
-            </div>
-            <div class="ui-chat__input">
-              <span class="ui-chat__ph">Написать организации</span>
-              <span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-            </div>
-          </div>
-        </div>
+      <div class="grid cats">
+        <a class="card cat span-4" href="app.html#/feed"><span class="cat__ic" aria-hidden="true">🥊</span><h3 class="t-card">10 бесплатных секций</h3><p>Бокс, борьба, муай-тай, хоккей, теннис. Павлодар, весь учебный год, 10–18 лет.</p><span class="cat__src">Отдел спорта, 10.12.2026</span></a>
+        <a class="card cat span-4" href="app.html#/feed"><span class="cat__ic" aria-hidden="true">🏠</span><h3 class="t-card">12 молодёжных центров</h3><p>В каждом районе, от Аккулы до Шарбакты: клубы, волонтёрство, свои проекты. 14–35 лет.</p><span class="cat__src">crmi.kz, районные центры</span></a>
+        <a class="card cat span-4" href="app.html#/feed"><span class="cat__ic" aria-hidden="true">🎓</span><h3 class="t-card">7 колледжей с грантами</h3><p>Документы с 25 июня до 22 августа. В 2026 году было 6 300 грантов на область.</p><span class="cat__src">Управление образования</span></a>
+        <a class="card cat span-4" href="app.html#/feed"><span class="cat__ic" aria-hidden="true">💼</span><h3 class="t-card">Летняя работа с 14 лет</h3><p>Короткий день, договор подписывают родители. В 2026 платили от 60 000 ₸ в месяц.</p><span class="cat__src">Центр занятости</span></a>
+        <a class="card cat span-4" href="app.html#/feed"><span class="cat__ic" aria-hidden="true">🏭</span><h3 class="t-card">Заводы изнутри</h3><p>ПНХЗ, заводы ERG, разрез «Богатырь»: экскурсии по заявке школы или колледжа.</p><span class="cat__src">Сайты предприятий</span></a>
+        <a class="card cat span-4" href="app.html#/feed"><span class="cat__ic" aria-hidden="true">🐾</span><h3 class="t-card">Помогать рядом</h3><p>Приют «Сириус», «Жасыл ел», музей Потанина, дворцы школьников.</p><span class="cat__src">Аккаунты организаций</span></a>
       </div>
     </div>
   </section>
@@ -302,12 +268,12 @@ section.hero .hero__c .hero__lead, .t-lead { color: var(--ink); }
           <p class="t-lead">Не средняя зарплата по городу, а то, что получит новичок: минимальная зарплата на руки минус жильё, еда по прожиточному минимуму и проезд. В Астане на старте выходит минус.</p>
           <a class="link" href="app.html#/money">Сравнить города</a>
         </div>
-        <div class="frame span-6 start-7" data-visual role="img" aria-label="Первый месяц на минимальной зарплате: Павлодар с родителями плюс 17 349 тенге, Астана минус 97 651, Алматы минус 92 651">
+        <div class="frame frame--fit span-6 start-7" data-visual role="img" aria-label="Первый месяц на минимальной зарплате: Павлодар с родителями плюс 17 349 тенге, Астана минус 97 651, Алматы минус 92 651">
           <div class="bars" aria-hidden="true">
             <p class="bars__note">Остаётся за месяц на минимальной зарплате 85 000 ₸</p>
-            <div class="bar"><div class="bar__head"><span>Павлодар, живёшь с родителями</span><b data-count="17349">+17 349</b></div><div class="bar__track"><div class="bar__fill" style="--w:18%"></div></div></div>
-            <div class="bar"><div class="bar__head"><span>Астана, квартира на двоих</span><b data-count="-97651">−97 651</b></div><div class="bar__track"><div class="bar__fill bar__fill--neg" style="--w:100%"></div></div></div>
-            <div class="bar"><div class="bar__head"><span>Алматы, квартира на двоих</span><b data-count="-92651">−92 651</b></div><div class="bar__track"><div class="bar__fill bar__fill--neg" style="--w:95%"></div></div></div>
+            <div class="bar"><div class="bar__head"><span>Павлодар, живёшь с родителями</span><b data-count="17349">+17 349</b></div><div class="bar__track"><div class="bar__fill" style="--w:18%"></div></div></div>
+            <div class="bar"><div class="bar__head"><span>Астана, квартира на двоих</span><b data-count="-97651">−97 651</b></div><div class="bar__track"><div class="bar__fill bar__fill--neg" style="--w:100%"></div></div></div>
+            <div class="bar"><div class="bar__head"><span>Алматы, квартира на двоих</span><b data-count="-92651">−92 651</b></div><div class="bar__track"><div class="bar__fill bar__fill--neg" style="--w:95%"></div></div></div>
             <p class="bars__note">На руки 74 800 ₸. Еда: прожиточный минимум 50 851 ₸. Проезд: 44 поездки по 150 ₸. Аренда: finratings.kz, ноябрь 2026.</p>
           </div>
         </div>
@@ -333,6 +299,22 @@ section.hero .hero__c .hero__lead, .t-lead { color: var(--ink); }
     </div>
   </section>
 
+  <section class="section" id="survey" aria-labelledby="survey-h">
+    <div class="wrap">
+      <div class="grid survey">
+        <div class="span-6 stack-4">
+          <h2 id="survey-h">Тебе 12–24 и ты из области? <span class="muted">Ответь на 8 вопросов.</span></h2>
+          <p class="t-lead">Анонимно, 2 минуты, без имени и телефона. Из ответов считаем честную исходную цифру: сколько молодёжи само выходит на организации без приложения и что мешает.</p>
+          <div class="survey__qs" aria-hidden="true"><span>Сам(а) писал(а) в организацию за год?</span><span>Где узнаёшь о возможностях?</span><span>Что мешает пойти?</span><span>Хочешь остаться в области?</span></div>
+          <div class="btn-row"><a class="btn btn--primary" href="app.html#/survey">Пройти опрос</a><a class="btn btn--secondary" href="app.html#/metrics">Итоги онлайн</a></div>
+        </div>
+        <div class="span-5 start-8 survey__phone" aria-hidden="true">
+          <figure class="phone"><img src="assets/img/app-survey.webp" width="780" height="1560" alt="" loading="lazy" decoding="async"></figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="faq" aria-labelledby="faq-h" style="--hm: 2">
     <div class="wrap">
       <div class="grid">
@@ -346,8 +328,8 @@ section.hero .hero__c .hero__lead, .t-lead { color: var(--ink); }
         </div>
         <div class="faq span-6 start-7">
           <div class="faq__item"><h3>Нужна ли регистрация?</h3><p>Нет. Профиль хранится на телефоне. Вход через Google нужен, только чтобы профиль не потерялся при смене телефона.</p></div>
-          <div class="faq__item"><h3>Какие данные вы собираете о детях?</h3><p>Только возрастную группу и район. Имя при записи пишешь сам, фамилия и телефон не нужны. Данные можно удалить одной кнопкой.</p></div>
-          <div class="faq__item"><h3>Ребёнку 14 лет. Покажут работу?</h3><p>Нет. Работа видна только с 18 лет. До 16 встречи не дольше 4 часов, по ТК РК, статья 69, и группой от двух человек.</p></div>
+          <div class="faq__item"><h3>Какие данные вы собираете о детях?</h3><p>Только возрастную группу и район. Геолокация по желанию и остаётся в телефоне. Имя при записи пишешь сам, фамилия и телефон не нужны. Данные можно удалить одной кнопкой.</p></div>
+          <div class="faq__item"><h3>Ребёнку 14 лет. Покажут работу?</h3><p>Только если организация сама разрешает этот возраст: летняя работа школьников с 14 лет, договор подписывают родители. До 16 лет встреча не дольше 4 часов (ТК РК, ст. 69), и только группой от двух человек.</p></div>
           <div class="faq__item"><h3>Нужно ли согласие родителей?</h3><p>Да, для записи до 18 лет. Шаблон письма сам добавляет строку о согласии.</p></div>
           <div class="faq__item"><h3>Работает ли на слабом интернете?</h3><p>Да. Приложение весит меньше 100 КБ, открывается без сети, а записи уходят, когда сеть вернётся.</p></div>
           <div class="faq__item"><h3>Есть ли казахский язык?</h3><p>Да, переключатель ҚАЗ / РУС в шапке приложения.</p></div>
@@ -406,7 +388,7 @@ section.hero .hero__c .hero__lead, .t-lead { color: var(--ink); }
 </style>
 <script>
 (()=>{const t=document.querySelector('.ticker'),b=t&&t.querySelector('.ticker__pause');if(b)b.addEventListener('click',()=>{const p=t.classList.toggle('is-paused');b.setAttribute('aria-pressed',p);b.textContent=p?'▶':'❚❚';b.setAttribute('aria-label',p?'Запустить бегущую строку':'Остановить бегущую строку')});
-const bars=document.querySelector('#money .bars');if(!bars)return;const fmt=n=>(n<0?'−':'+')+String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const bars=document.querySelector('#money .bars');if(!bars)return;const fmt=n=>(n<0?'−':'+')+String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f');
 const run=()=>{bars.classList.add('is-in');if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;bars.querySelectorAll('[data-count]').forEach(el=>{const to=+el.dataset.count,t0=performance.now();const f=now=>{const k=Math.min(1,(now-t0)/1200),e=1-Math.pow(1-k,3);el.textContent=fmt(to*e);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)})};
 if(!('IntersectionObserver' in window))return run();const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){run();io.disconnect()}},{threshold:.35});io.observe(bars)})();
 </script>

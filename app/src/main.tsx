@@ -17,6 +17,7 @@ import { MapTab } from './screens/MapTab';
 import { Me } from './screens/Me';
 import { Org } from './screens/Org';
 import { Safety, Metrics } from './screens/Info';
+import { Survey } from './screens/Survey';
 
 function Router() {
   const [, a, b] = route.value.split('/');
@@ -33,6 +34,7 @@ function Router() {
     case 'org': return <Org />;
     case 'safety': return <Safety />;
     case 'metrics': return <Metrics />;
+    case 'survey': return <Survey />;
     default: return <Feed />;
   }
 }
@@ -56,7 +58,7 @@ function App() {
   useEffect(() => { document.documentElement.lang = lang.value; }, [lang.value]);
 
   const [, a] = route.value.split('/');
-  const bare = a === 'start' || (!a && !profile.value.done);
+  const bare = a === 'start' || a === 'survey' || (!a && !profile.value.done);
   const cur = '/' + (a || 'feed');
   // сохранённые, у которых появились даты: точка на вкладке «Я»
   const dated = saved.value.filter((id) => slots.value.some((s) => s.probe_id === id)).length;
