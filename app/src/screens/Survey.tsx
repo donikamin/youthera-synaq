@@ -32,6 +32,9 @@ export function Survey() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(() => { try { return !!localStorage.getItem(DONE_KEY); } catch { return false; } });
   useEffect(() => { document.title = x('Опрос: куда ходит молодёжь', 'Сауалнама: жастар қайда барады'); }, []);
+  const [total, setTotal] = useState<number | null>(null);
+  useEffect(() => { if (done) rpc<{ total: number }>('get_survey_stats').then((s) => setTotal(s.total)).catch(() => {}); }, [done]);
+  const teamPhone = sessionId().startsWith('team-');
 
   const one = (opts: Opt[], v: string, set: (s: string) => void, name: string) => (
     <div class="stack-sm" role="radiogroup" aria-label={name}>
@@ -67,6 +70,8 @@ export function Survey() {
     return (
       <div class="page stack-lg fade">
         <h1>{x('Спасибо! Ответ записан', 'Рақмет! Жауап жазылды')}</h1>
+        {total !== null && <p class="card soft"><b class="big">{total}</b> {x('ответов в опросе сейчас', 'жауап қазір сауалнамада')}</p>}
+        {teamPhone && <p class="small muted">{x('Этот телефон помечен как телефон команды (открывали ссылку с ?team=1): ответ сохранён, но в общие итоги не идёт, чтобы команда не накручивала цифры.', 'Бұл телефон команда телефоны деп белгіленген (?team=1 сілтемесі ашылған): жауап сақталды, бірақ команда сандарды көбейтпеуі үшін жалпы қорытындыға кірмейді.')}</p>}
         <p>{x('Перешли ссылку друзьям 12–24 лет из области: чем больше ответов, тем точнее мы поймём, что мешает.', 'Сілтемені облыстағы 12–24 жастағы достарыңа жібер: жауап көп болса, не кедергі екенін дәлірек түсінеміз.')}</p>
         <a class="btn primary block" href={`https://wa.me/?text=${encodeURIComponent(x('Помоги школьникам с проектом: 8 вопросов, 2 минуты, анонимно ', 'Мектеп оқушыларының жобасына көмектес: 8 сұрақ, 2 минут, аноним ') + location.origin + '/app.html#/survey')}`} target="_blank" rel="noopener">{x('Переслать в WhatsApp', 'WhatsApp-қа жіберу')}</a>
         <a class="btn block" href="#/start/0">{x('Подобрать, куда мне пойти', 'Қайда баратынымды таңдау')}</a>
