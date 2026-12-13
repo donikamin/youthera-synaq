@@ -9,13 +9,15 @@ import { buildMessage, igDirect, waShare, tgShare, mailto, yandexMap, yandexPano
 import { scoreOpp } from '../logic/rank';
 import { eligible } from '../logic/safety';
 import { fmtDateTime } from '../logic/format';
-import { reasonText, blockText, Stars } from '../ui';
+import { reasonText, blockText, Stars, distLine, dateLabel, whyText } from '../ui';
 
 const APP_URL = 'https://mumkindik-pavlodar.vercel.app';
 
 export function OppView({ id }: { id: string }) {
   const o = oppById(id);
-  const [view, setView] = useState<'none' | 'map' | 'pano'>('none');
+  const saveData = typeof navigator !== 'undefined' && !!(navigator as any).connection?.saveData;
+  const [view, setView] = useState<'none' | 'map' | 'pano'>(saveData ? 'none' : 'map');
+  const [postOn, setPostOn] = useState(!saveData);
   const [msg, setMsg] = useState('');
   const [reviews, setReviews] = useState<Review[] | null>(null);
 
@@ -25,6 +27,7 @@ export function OppView({ id }: { id: string }) {
     setMsg(buildMessage(o, profile.value, lang.value));
     getReviews(o.id).then(setReviews);
   }, [id, lang.value]);
+  useEffect(() => { setView(saveData ? 'none' : 'map'); }, [id]);
 
   if (!o) return <div class="page"><p>{x('Не нашли такую возможность.', 'Мұндай мүмкіндік табылмады.')}</p><a class="link" href="#/feed">{x('В ленту', 'Лентаға')}</a></div>;
 
@@ -36,6 +39,8 @@ export function OppView({ id }: { id: string }) {
   const block = p.done ? eligible(o, p) : null;
   const mySlots = slotsFor(o.id).filter((sl) => sl.min_age <= ageMin(p.age));
   const isSaved = saved.value.includes(o.id);
+  const dl = dateLabel(o);
+  const igCode = (o.post ?? (o.source.url.includes('instagram.com') ? o.source.url : '')).match(/instagram\.com\/((?:p|reel)\/[A-Za-z0-9_-]+)/)?.[1] ?? null;
 
   const contact = (kind: string) => logEvent('contact_opened', o.id);
   const copy = async () => {
@@ -56,13 +61,15 @@ export function OppView({ id }: { id: string }) {
       <section class="hero-o stack">
         <div class="row wrap">
           <span class="chip">{t.icon} {tr(t.name)}</span>
-          {s.reasons.slice(0, 2).map((r) => <span class="chip green">{reasonText(r)}</span>)}
+          {s.reasons.filter((r) => r.k === 'interest' || r.k === 'goal').slice(0, 2).map((r) => <span class="chip green">{reasonText(r)}</span>)}
         </div>
         <h1 style={{ fontSize: '26px' }}>{tr(o.title)}</h1>
         <p>{tr(o.summary)}</p>
         <p class="small muted">{tr(org.name)}</p>
+        {p.done && s.reasons.length > 0 && <p class="why-line">{whyText(s, p)}</p>}
         <div class="row">
-          <button class="btn sm ghost" aria-pressed={isSaved} onClick={() => { toggleSaved(o.id); say(isSaved ? x('Убрано из сохранённых', 'Сақталғаннан алынды') : x('Сохранено: покажем, когда появится дата', 'Сақталды: күні шыққанда көрсетеміз')); }}>
+          <button class="btn primary sm" onClick={() => document.getElementById('write')?.scrollIntoView({ behavior: 'smooth' })}>{x('Написать им', 'Оларға жазу')}</button>
+          <button class="btn sm ghost" aria-pressed={isSaved} onClick={() => { toggleSaved(o.id); say(isSaved ? x('Убрано из сохранённых', 'Сақталғаннан алынды') : x('Сохранено', 'Сақталды')); }}>
             {isSaved ? '★ ' + x('Сохранено', 'Сақталған') : '☆ ' + x('Сохранить', 'Сақтау')}
           </button>
         </div>
@@ -70,18 +77,49 @@ export function OppView({ id }: { id: string }) {
 
       {block && <div class="card warn">{x('Тебе это пока не подходит: ', 'Бұл саған әзірге сай емес: ')}{blockText(block)}.</div>}
 
-      <div class="facts">
-        <div><span class="label">{x('Когда', 'Қашан')}</span><b>{tr(o.when)}</b></div>
-        <div><span class="label">{x('Длительность', 'Ұзақтығы')}</span><b>{tr(o.duration)}</b></div>
-        <div><span class="label">{x('Стоимость', 'Бағасы')}</span><b>{tr(o.cost)}</b></div>
-        <div><span class="label">{x('Возраст', 'Жасы')}</span><b>{o.maxAge ? `${o.minAge}–${o.maxAge}` : `${o.minAge}+`}</b></div>
-      </div>
+      <section class="key stack-sm" aria-label={x('Главное', 'Ең бастысы')}>
+        <div class="key-row"><span class="label">🗓 {x('Когда', 'Қашан')}</span>
+          <span>{dl && <b class="big">{dl}</b>}<span class={dl ? 'small' : ''}>{dl ? tr(o.when) : <b class="big">{tr(o.when)}</b>}</span></span></div>
+        <div class="key-row"><span class="label">📍 {x('Где', 'Қайда')}</span>
+          <span><b>{tr(org.address)}</b>{place ? <span class="small muted"> · {tr(place.name)}</span> : null}
+            {s.km !== null && <span class="small" style={{ display: 'block' }}>{distLine(s.km, s.exact, p)}</span>}
+            {org.approx && <span class="small muted" style={{ display: 'block' }}>{x('Точка на карте примерная: точный вход уточни по телефону или в 2ГИС.', 'Картадағы нүкте шамамен: нақты кіре берісті телефон не 2ГИС арқылы нақтыла.')}</span>}</span></div>
+        <div class="key-row"><span class="label">⏱ {x('Сколько длится', 'Ұзақтығы')}</span><span>{tr(o.duration)}</span></div>
+        <div class="key-row"><span class="label">₸ {x('Стоимость', 'Бағасы')}</span><span>{tr(o.cost)}{o.money && <b style={{ display: 'block' }}>{tr(o.money)}</b>}</span></div>
+        <div class="key-row"><span class="label">👤 {x('Возраст', 'Жасы')}</span><span>{o.maxAge ? `${o.minAge}–${o.maxAge}` : `${o.minAge}+`}</span></div>
+      </section>
 
-      {o.money && (
-        <section class="card accent stack-sm">
-          <h3>₸ {x('Деньги', 'Ақша')}</h3>
-          <p>{tr(o.money)}</p>
-          <a class="link small" href="#/money">{x('Сравнить с зарплатами в других городах', 'Басқа қалалардағы жалақымен салыстыру')}</a>
+      <section class="stack-sm">
+        <div class="seg" role="group" aria-label={x('Карта и панорама', 'Карта және панорама')}>
+          <button aria-pressed={view === 'map'} onClick={() => { setView('map'); logEvent('map_opened', o.id); }}>🗺 {x('Карта', 'Карта')}</button>
+          <button aria-pressed={view === 'pano'} onClick={() => { setView('pano'); logEvent('panorama_opened', o.id); }}>👀 {x('Айналаны көру: осмотреться', 'Айналаны көру')}</button>
+        </div>
+        <div class="mapbox">
+          {view === 'none' ? (
+            <div class="mapph">
+              <span style={{ fontSize: '32px' }} aria-hidden="true">🗺</span>
+              <span class="small muted">{x('Включён режим экономии трафика: карта загрузится по нажатию.', 'Трафикті үнемдеу режимі қосулы: карта басқанда жүктеледі.')}</span>
+            </div>
+          ) : (
+            <iframe
+              key={view}
+              title={view === 'map' ? x('Карта', 'Карта') : x('Панорама улицы', 'Көше панорамасы')}
+              src={view === 'map' ? yandexMap(org.lat, org.lon) : yandexPanorama(org.lat, org.lon)}
+              loading="lazy" allowFullScreen referrerpolicy="no-referrer-when-downgrade" />
+          )}
+        </div>
+        {view === 'pano' && <p class="small muted">{x('Тяни картинку пальцем, чтобы осмотреться; стрелки ведут по улице. Если панорамы рядом нет, Яндекс покажет карту.', 'Айналаны көру үшін суретті саусақпен тарт; көрсеткілер көшемен апарады. Жақын маңда панорама болмаса, Яндекс карта көрсетеді.')}</p>}
+        <a class="link small" href={twoGisRoute(org.lat, org.lon)} target="_blank" rel="noopener" onClick={() => contact('2gis')}>{x('Построить маршрут в 2ГИС', '2ГИС-те бағыт құру')}</a>
+      </section>
+
+      {igCode && (
+        <section class="stack-sm">
+          <h2>{x('Как это выглядит: пост организации', 'Қалай көрінеді: ұйымның жазбасы')}</h2>
+          {postOn ? (
+            <div class="igpost"><iframe title={x('Пост в Instagram', 'Instagram жазбасы')} src={`https://www.instagram.com/${igCode}/embed/captioned/`} loading="lazy" scrolling="no" /></div>
+          ) : (
+            <button class="btn" onClick={() => setPostOn(true)}>📷 {x('Показать пост здесь', 'Жазбаны осында көрсету')}</button>
+          )}
         </section>
       )}
 
@@ -90,39 +128,21 @@ export function OppView({ id }: { id: string }) {
         <ul class="list">{o.doWhat.map((d) => <li>{tr(d)}</li>)}</ul>
       </section>
 
-      <section class="stack-sm">
-        <h2>{x('Что нужно', 'Не керек')}</h2>
-        <p class="small muted">{x('Требования, документы и подготовка, как при поступлении.', 'Талаптар, құжаттар және дайындық, оқуға түсудегідей.')}</p>
-        <ul class="list">{o.needs.map((d) => <li>{tr(d)}</li>)}</ul>
-      </section>
+      {o.gain && o.gain.length > 0 && (
+        <section class="stack-sm">
+          <h2>{x('Что получишь', 'Не аласың')}</h2>
+          <ul class="list gain">{o.gain.map((d) => <li>{tr(d)}</li>)}</ul>
+        </section>
+      )}
 
       <section class="stack-sm">
-        <h2>{x('Как попасть', 'Қалай баруға болады')}</h2>
+        <h2>{x('Как попасть: по шагам', 'Қалай бару: қадамдап')}</h2>
         <ol class="steps">{o.steps.map((d) => <li>{tr(d)}</li>)}</ol>
       </section>
 
       <section class="stack-sm">
-        <h2>{x('Где это', 'Бұл қай жерде')}</h2>
-        <p><b>{tr(org.address)}</b>{place ? ` · ${tr(place.name)}` : ''}{s.km !== null ? x(` · ${s.km} км от тебя`, ` · сенен ${s.km} км`) : ''}</p>
-        <div class="seg" role="group" aria-label={x('Карта', 'Карта')}>
-          <button aria-pressed={view === 'map'} onClick={() => { setView('map'); logEvent('map_opened', o.id); }}>🗺 {x('Карта', 'Карта')}</button>
-          <button aria-pressed={view === 'pano'} onClick={() => { setView('pano'); logEvent('panorama_opened', o.id); }}>👀 {x('Осмотреться', 'Айналаны көру')}</button>
-        </div>
-        <div class="mapbox">
-          {view === 'none' ? (
-            <div class="mapph">
-              <span style={{ fontSize: '32px' }} aria-hidden="true">🗺</span>
-              <span class="small muted">{x('Карта и панорама улиц от Яндекса загрузятся по нажатию, чтобы не тратить трафик.', 'Яндекс картасы мен көше панорамасы трафикті үнемдеу үшін басқанда ғана жүктеледі.')}</span>
-            </div>
-          ) : (
-            <iframe
-              title={view === 'map' ? x('Карта', 'Карта') : x('Панорама улицы', 'Көше панорамасы')}
-              src={view === 'map' ? yandexMap(org.lat, org.lon) : yandexPanorama(org.lat, org.lon)}
-              loading="lazy" allowFullScreen referrerpolicy="no-referrer-when-downgrade" />
-          )}
-        </div>
-        {view === 'pano' && <p class="small muted">{x('Тяни картинку пальцем, чтобы осмотреться; стрелки ведут по улице. Если панорамы рядом нет, Яндекс покажет карту.', 'Айналаны көру үшін суретті саусақпен тарт; көрсеткілер көшемен апарады. Жақын маңда панорама болмаса, Яндекс карта көрсетеді.')}</p>}
-        <a class="link small" href={twoGisRoute(org.lat, org.lon)} target="_blank" rel="noopener" onClick={() => contact('2gis')}>{x('Открыть в 2ГИС и построить маршрут', '2ГИС-те ашып, бағыт құру')}</a>
+        <h2>{x('Что взять и что нужно', 'Не алу және не керек')}</h2>
+        <ul class="list">{o.needs.map((d) => <li>{tr(d)}</li>)}</ul>
       </section>
 
       <section class="stack-sm" id="write">

@@ -89,7 +89,7 @@ export async function pullProfile() {
   const r = await rest('profiles?select=data');
   if (!r || !r.ok) return;
   const rows = (await r.json()) as { data: Profile }[];
-  if (rows[0]?.data && !profile.value.done) saveProfile(rows[0].data);
+  if (rows[0]?.data && !profile.value.done) saveProfile({ ...rows[0].data, geo: profile.value.geo });
   else if (profile.value.done) await pushProfile();
   if (!profile.value.name && session.value?.name) saveProfile({ name: session.value.name });
 }
@@ -100,7 +100,8 @@ export async function pushProfile() {
   if (!s) return;
   const id = await uid();
   if (!id) return;
-  await rest('profiles', { method: 'POST', body: JSON.stringify({ id, data: profile.value }) });
+  // точку геолокации на сервер не отправляем никогда
+  await rest('profiles', { method: 'POST', body: JSON.stringify({ id, data: { ...profile.value, geo: null } }) });
 }
 
 /** Выйти и стереть профиль с сервера (право на удаление). */

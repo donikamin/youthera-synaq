@@ -254,3 +254,37 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 24px 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Лучший выбор и ключевые факты */
+.card.best { border: 2px solid var(--accent); background: linear-gradient(180deg, var(--accent-soft), var(--surface) 60%); }
+.best-facts { display: grid; gap: 6px; font-size: 14px; }
+.why-line { font-size: 14px; line-height: 1.45; padding: 10px 12px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--ink); }
+.opp .when { color: var(--ink); margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.key { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); padding: 4px 14px; }
+.key-row { display: grid; grid-template-columns: 112px 1fr; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); align-items: start; }
+.key-row:last-child { border-bottom: 0; }
+.key .big { display: block; font-size: 17px; font-weight: 700; }
+.list.gain li::marker { content: '✓  '; color: var(--accent); }
+.igpost { border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line); background: #fff; }
+.igpost iframe { display: block; width: 100%; height: 620px; border: 0; }
+/* Выбор места */
+.placelist { display: grid; gap: 6px; max-height: 340px; overflow: auto; padding: 2px; }
+.placelist .pill { justify-content: flex-start; text-align: left; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.card.best { animation: rise .45s ease both; }
+@media (prefers-reduced-motion: reduce) { .card.best { animation: none; } }
+.btn.gbtn { background: #fff; color: #1f1f1f; border: 1px solid #dadce0; gap: 10px; }
+.btn.gbtn:hover { background: #f8f9fa; }
+.t.budget th { font-size: 13px; font-weight: 600; text-align: right; padding: 6px 4px; }
+.t.budget td { padding: 8px 4px; font-size: 14px; }
+.t.budget tr.total td { border-top: 2px solid var(--ink); }
+.t.budget .neg { color: var(--bad); }
+.t.budget .pos { color: var(--accent); }
+.budget-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }
+.bcard { padding: 12px; display: grid; gap: 6px; font-size: 14px; }
+.bcard .bl { display: flex; justify-content: space-between; gap: 6px; font-variant-numeric: tabular-nums; }
+.bcard .bl > :last-child { white-space: nowrap; }
+.bcard .bl span:first-child { color: var(--muted); }
+.bcard .bl.total { border-top: 2px solid var(--ink); padding-top: 6px; }
+.bcard .bl.total span:first-child { color: var(--ink); font-weight: 600; }
+.bcard .neg b { color: var(--bad); } .bcard .pos b { color: var(--accent); }

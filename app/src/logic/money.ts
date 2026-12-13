@@ -1,4 +1,4 @@
-import { CITIES, MEDIAN_KZ, MZP_2026, SECTORS, type City, type Sector } from '../data/money';
+import { CITIES, MEDIAN_KZ, MZP_2026, MRP_2026, PM_2026, SECTORS, type City, type Sector } from '../data/money';
 import type { Experience, Interest } from '../profile';
 
 // Честное сравнение «остаться или уехать».
@@ -14,7 +14,7 @@ export type CityRow = {
   leftNet: number;     // примерно на руки: ~80% от зарплаты минус жильё
 };
 
-export const NET_SHARE = 0.8; // грубо: пенсионный взнос 10% + налог; точнее считает работодатель
+export const NET_SHARE = 0.8; // устарело: оставлено для совместимости, считаем через netOf()
 
 export function compareCities(opts: { withParents: boolean; cityIds?: string[] }): CityRow[] {
   const list = opts.cityIds ? CITIES.filter((c) => opts.cityIds!.includes(c.id)) : CITIES;
@@ -23,7 +23,7 @@ export function compareCities(opts: { withParents: boolean; cityIds?: string[] }
     return {
       city, wage: city.wage, rent,
       left: city.wage - rent,
-      leftNet: Math.round(city.wage * NET_SHARE - rent),
+      leftNet: netOf(city.wage) - rent,
     };
   });
 }
@@ -52,3 +52,34 @@ export function sectorsFor(interests: Interest[]): Sector[] {
   const hit = SECTORS.filter((s) => s.interests.some((i) => interests.includes(i)));
   return (hit.length ? hit : SECTORS.slice(0, 4)).sort((x, y) => y.wage - x.wage);
 }
+
+/**
+ * На руки из зарплаты по правилам 2026 года (упрощённо, для работника по найму):
+ * 10% пенсионный взнос, 2% медстрахование, 10% подоходный налог с остатка после вычета 30 МРП.
+ */
+export function netOf(gross: number): number {
+  const opv = gross * 0.1;
+  const vosms = gross * 0.02;
+  const base = Math.max(0, gross - opv - vosms - 30 * MRP_2026);
+  return Math.round(gross - opv - vosms - base * 0.1);
+}
+
+export type Budget = { gross: number; net: number; rent: number; food: number; transport: number; left: number };
+
+/**
+ * Месяц на старте: зарплата новичка минус жильё, еда и проезд.
+ * Еду и самое нужное считаем по прожиточному минимуму (это минимум, а не комфорт).
+ * Результат может быть маленьким или отрицательным, и мы так и показываем.
+ */
+export function budget(opts: { gross: number; city: City; withParents: boolean; share: boolean; trips: number; fare: number }): Budget {
+  const net = netOf(opts.gross);
+  const rent = opts.city.home && opts.withParents ? 0 : Math.round(opts.city.rent / (opts.share ? 2 : 1));
+  const food = PM_2026;
+  const transport = opts.trips * opts.fare;
+  return { gross: opts.gross, net, rent, food, transport, left: net - rent - food - transport };
+}
+
+export const START_WAGES = [
+  { id: 'mzp', gross: MZP_2026 },
+  { id: 'median', gross: MEDIAN_KZ },
+] as const;

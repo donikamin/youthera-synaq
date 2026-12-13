@@ -11,6 +11,8 @@ import {
 } from '../api';
 import { OppCard } from '../ui';
 import { go, say } from '../state';
+import { GoogleButton } from '../ui-auth';
+import { useMyLocation, forgetLocation } from '../geo';
 
 const STATUS: Record<string, [string, string]> = {
   new: ['ждёт ответа', 'жауап күтуде'],
@@ -49,6 +51,17 @@ export function Me() {
             <a class="btn primary" href="#/start/0">{x('Заполнить за 2 минуты', '2 минутта толтыру')}</a>
           </div>
         )}
+      </section>
+
+      <section class="card soft stack-sm">
+        <b>{x('Аккаунт', 'Аккаунт')}</b>
+        <span class="small muted">{x('Вход нужен только чтобы подбор не потерялся при смене телефона. Точка геолокации на сервер не уходит.', 'Кіру тек телефон ауысқанда таңдау жоғалмауы үшін керек. Геолокация нүктесі серверге жіберілмейді.')}</span>
+        <GoogleButton />
+        <div class="row wrap">
+          {p.geo
+            ? <button class="btn sm" onClick={forgetLocation}>📍 {x('Убрать мою точку', 'Нүктемді өшіру')}</button>
+            : <button class="btn sm" onClick={() => useMyLocation()}>📍 {x('Считать расстояния от меня', 'Қашықтықты менен есептеу')}</button>}
+        </div>
       </section>
 
       <section class="stack-sm">

@@ -7,11 +7,12 @@ import type { L } from './data/region';
 export type Role = 'school' | 'college' | 'graduate' | 'adult' | 'parent' | 'employer';
 export type AgeBand = 'u12' | '12-13' | '14-15' | '16-17' | '18-21' | '22-29' | '30+';
 export type Plan = 'stay' | 'unsure' | 'leave' | 'back';
-export type Goal = 'understand' | 'study' | 'internship' | 'job' | 'side' | 'business' | 'change';
+export type Goal = 'understand' | 'hobby' | 'study' | 'internship' | 'job' | 'side' | 'business' | 'change';
+export type Range = 'near' | 'city' | 'region' | 'any';
 export type Experience = 'none' | 'clubs' | 'side' | 'year' | 'years3';
 export type Interest =
   | 'agro' | 'animals' | 'it' | 'tech' | 'industry' | 'energy' | 'build' | 'health'
-  | 'edu' | 'media' | 'business' | 'tourism' | 'service' | 'science' | 'social';
+  | 'edu' | 'media' | 'business' | 'tourism' | 'service' | 'science' | 'social' | 'sport' | 'art';
 
 export type Profile = {
   role: Role;
@@ -26,13 +27,15 @@ export type Profile = {
   skills: string;         // свободный текст: что умею
   hobbies: string;        // свободный текст
   hours: number;          // часов в неделю на пробы
+  range: Range;           // как далеко готов ездить
+  geo: { lat: number; lon: number } | null; // точка по геолокации: только в этом телефоне, на сервер не уходит
   name: string;           // только имя, для шаблона сообщения; можно оставить пустым
   done: boolean;
 };
 
 export const EMPTY: Profile = {
   role: 'school', age: '14-15', place: 'pavlodar', placeOther: '', plan: 'unsure', goals: [],
-  interests: [], interestsOther: '', experience: 'none', skills: '', hobbies: '', hours: 4, name: '', done: false,
+  interests: [], interestsOther: '', experience: 'none', skills: '', hobbies: '', hours: 4, range: 'city', geo: null, name: '', done: false,
 };
 
 export const ROLES: { id: Role; name: L; hint: L }[] = [
@@ -56,15 +59,30 @@ export const AGES: { id: AgeBand; name: L; min: number }[] = [
 export const ageMin = (a: AgeBand) => AGES.find((x) => x.id === a)?.min ?? 14;
 export const isMinor = (a: AgeBand) => ageMin(a) < 18;
 
-export const PLANS: { id: Plan; name: L }[] = [
-  { id: 'stay', name: { ru: 'Хочу остаться в регионе', kk: 'Өңірде қалғым келеді' } },
-  { id: 'unsure', name: { ru: 'Пока не решил', kk: 'Әлі шешпедім' } },
-  { id: 'leave', name: { ru: 'Думаю уехать (Астана, Алматы…)', kk: 'Кетуді ойлаймын (Астана, Алматы…)' } },
-  { id: 'back', name: { ru: 'Уехал, думаю вернуться', kk: 'Кеткенмін, қайтуды ойлаймын' } },
+export const PLANS: { id: Plan; name: L; short: L }[] = [
+  { id: 'stay', name: { ru: 'Здесь, в своём городе или селе', kk: 'Осында, өз қаламда не ауылымда' }, short: { ru: 'хочу остаться', kk: 'қалғым келеді' } },
+  { id: 'unsure', name: { ru: 'Пока не знаю, и это нормально', kk: 'Әзірге білмеймін, бұл қалыпты' }, short: { ru: 'пока не решил(а)', kk: 'әлі шешпедім' } },
+  { id: 'leave', name: { ru: 'Учусь или работаю в другом городе', kk: 'Басқа қалада оқимын не жұмыс істеймін' }, short: { ru: 'думаю об отъезде', kk: 'кетуді ойлаймын' } },
+  { id: 'back', name: { ru: 'Уже уехал(а), хочу ближе к дому', kk: 'Кетіп қалдым, үйге жақын болғым келеді' }, short: { ru: 'думаю вернуться', kk: 'қайтуды ойлаймын' } },
+];
+
+export const RANGES: { id: Range; name: L; hint: L }[] = [
+  { id: 'near', name: { ru: 'Только рядом с домом', kk: 'Тек үйдің жанында' }, hint: { ru: 'пешком или 15–20 минут', kk: 'жаяу не 15–20 минут' } },
+  { id: 'city', name: { ru: 'По своему городу', kk: 'Өз қаламның ішінде' }, hint: { ru: 'на автобусе до часа', kk: 'автобуспен бір сағатқа дейін' } },
+  { id: 'region', name: { ru: 'По всей области', kk: 'Бүкіл облыс бойынша' }, hint: { ru: 'могу съездить в Экибастуз или Баянаул', kk: 'Екібастұзға не Баянауылға бара аламын' } },
+  { id: 'any', name: { ru: 'Куда угодно', kk: 'Кез келген жерге' }, hint: { ru: 'расстояние не важно', kk: 'қашықтық маңызды емес' } },
+];
+
+export const HOURS: { v: number; name: L }[] = [
+  { v: 2, name: { ru: '1–2 часа', kk: '1–2 сағат' } },
+  { v: 4, name: { ru: '3–5 часов', kk: '3–5 сағат' } },
+  { v: 8, name: { ru: '6–10 часов', kk: '6–10 сағат' } },
+  { v: 15, name: { ru: 'больше 10', kk: '10-нан көп' } },
 ];
 
 export const GOALS: { id: Goal; name: L }[] = [
   { id: 'understand', name: { ru: 'Понять, какая профессия моя', kk: 'Қай мамандық менікі екенін түсіну' } },
+  { id: 'hobby', name: { ru: 'Кружок или секция после учёбы', kk: 'Оқудан кейін үйірме не секция' } },
   { id: 'study', name: { ru: 'Выбрать, куда поступать', kk: 'Қайда түсетінімді таңдау' } },
   { id: 'internship', name: { ru: 'Стажировка или практика', kk: 'Тағылымдама не практика' } },
   { id: 'job', name: { ru: 'Первая постоянная работа', kk: 'Алғашқы тұрақты жұмыс' } },
@@ -83,9 +101,11 @@ export const INTERESTS: { id: Interest; name: L; icon: string }[] = [
   { id: 'build', name: { ru: 'Стройка', kk: 'Құрылыс' }, icon: '🏗️' },
   { id: 'health', name: { ru: 'Медицина', kk: 'Медицина' }, icon: '🩺' },
   { id: 'edu', name: { ru: 'Дети, обучение', kk: 'Балалар, оқыту' }, icon: '📚' },
-  { id: 'media', name: { ru: 'Медиа, дизайн, творчество', kk: 'Медиа, дизайн, шығармашылық' }, icon: '🎬' },
+  { id: 'media', name: { ru: 'Медиа, видео, дизайн', kk: 'Медиа, бейне, дизайн' }, icon: '🎬' },
   { id: 'business', name: { ru: 'Торговля, бизнес', kk: 'Сауда, бизнес' }, icon: '💼' },
-  { id: 'tourism', name: { ru: 'Туризм, природа, спорт', kk: 'Туризм, табиғат, спорт' }, icon: '⛰️' },
+  { id: 'tourism', name: { ru: 'Туризм, природа', kk: 'Туризм, табиғат' }, icon: '⛰️' },
+  { id: 'sport', name: { ru: 'Спорт и секции', kk: 'Спорт және секциялар' }, icon: '🥊' },
+  { id: 'art', name: { ru: 'Музыка, танцы, рисование', kk: 'Музыка, би, сурет' }, icon: '🎨' },
   { id: 'service', name: { ru: 'Сервис, кафе, еда', kk: 'Қызмет көрсету, тамақ' }, icon: '🍽️' },
   { id: 'science', name: { ru: 'Наука, экология', kk: 'Ғылым, экология' }, icon: '🔬' },
   { id: 'social', name: { ru: 'Волонтёрство, общество', kk: 'Еріктілік, қоғам' }, icon: '🤝' },

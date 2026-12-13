@@ -1,24 +1,35 @@
 import { useState } from 'preact/hooks';
 import { x, tr } from '../i18n';
 import {
-  profile, saveProfile, ROLES, AGES, PLANS, GOALS, INTERESTS, EXPERIENCE,
+  profile, saveProfile, ROLES, AGES, PLANS, GOALS, INTERESTS, EXPERIENCE, RANGES, HOURS,
   type Profile, type Interest, type Goal,
 } from '../profile';
-import { PLACES } from '../data/region';
+import { PLACES, nearestPlace, type PlaceKind } from '../data/region';
+import { useMyLocation } from '../geo';
+import { GoogleButton } from '../ui-auth';
 import { go } from '../state';
 import { logEvent } from '../api';
 import { interestsFromText } from '../logic/rank';
 
-// Анкета из шести экранов. У каждого свой вид: роли списком, возраст лесенкой,
-// место списком городов и районов, план плитками, интересы мозаикой, опыт и хобби своими словами.
+// Анкета из семи коротких экранов: кто ты, возраст, где живёшь, что интересно, чего хочешь и сколько
+// времени есть, немного о себе и в конце мягкий необязательный вопрос о планах на 2–3 года.
 // Ничего не уходит на сервер: всё хранится только в телефоне.
 
 const ICON: Record<string, string> = { school: '🎒', college: '🎓', graduate: '🧭', adult: '🏡', parent: '👪', employer: '🏢' };
 const PLAN_ICON: Record<string, string> = { stay: '🏠', unsure: '🤔', leave: '🚆', back: '↩️' };
+const GROUPS: { kind: PlaceKind; name: { ru: string; kk: string } }[] = [
+  { kind: 'city', name: { ru: 'Города области', kk: 'Облыс қалалары' } },
+  { kind: 'district', name: { ru: 'Районные центры', kk: 'Аудан орталықтары' } },
+  { kind: 'village', name: { ru: 'Посёлки и сёла', kk: 'Кенттер мен ауылдар' } },
+  { kind: 'kz', name: { ru: 'Другие города Казахстана: если учишься или работаешь там', kk: 'Қазақстанның басқа қалалары: сонда оқысаң не жұмыс істесең' } },
+  { kind: 'abroad', name: { ru: 'За рубежом', kk: 'Шетелде' } },
+];
 
 export function Onboarding({ step: stepRaw }: { step?: string }) {
   const [p, setP] = useState<Profile>({ ...profile.value });
-  const step = Math.min(5, Math.max(0, Number(stepRaw) || 0));
+  const total = 7;
+  const step = Math.min(total - 1, Math.max(0, Number(stepRaw) || 0));
+  const [find, setFind] = useState('');
   const set = (patch: Partial<Profile>) => setP({ ...p, ...patch });
   const next = () => {
     saveProfile(p);
@@ -33,13 +44,13 @@ export function Onboarding({ step: stepRaw }: { step?: string }) {
     go('/feed');
   };
 
-  const total = 6;
   const canNext = [
     true,
     true,
     !!(p.place || p.placeOther.trim()),
-    p.goals.length > 0,
     p.interests.length > 0 || p.interestsOther.trim().length > 2,
+    p.goals.length > 0,
+    true,
     true,
   ][step];
 
@@ -87,55 +98,37 @@ export function Onboarding({ step: stepRaw }: { step?: string }) {
         {step === 2 && (
           <>
             <h1>{x('Где ты живёшь?', 'Қай жерде тұрасың?')}</h1>
-            <p class="muted">{x('Павлодарская область: город или район. Так мы поставим ближние места выше.', 'Павлодар облысы: қала не аудан. Жақын жерлерді жоғары қоямыз.')}</p>
-            <div class="label">{x('Города', 'Қалалар')}</div>
-            <div class="row wrap">
-              {PLACES.filter((pl) => pl.kind === 'city').map((pl) => (
-                <button class="pill" aria-pressed={p.place === pl.id} onClick={() => set({ place: pl.id })}>{tr(pl.name)}</button>
-              ))}
-            </div>
-            <div class="label">{x('Районы', 'Аудандар')}</div>
-            <div class="row wrap">
-              {PLACES.filter((pl) => pl.kind === 'district').map((pl) => (
-                <button class="pill" aria-pressed={p.place === pl.id} onClick={() => set({ place: pl.id })}>{tr(pl.name)}</button>
-              ))}
-            </div>
+            <p class="muted">{x('Город, посёлок или село. Если учишься в другом городе, выбери его: покажем, что есть дома, и честно скажем, сколько ехать.', 'Қала, кент не ауыл. Басқа қалада оқысаң, соны таңда: үйде не барын көрсетіп, қанша жүру керегін адал айтамыз.')}</p>
+            <button class="btn dark" onClick={() => useMyLocation(() => { const g = profile.value.geo; if (g) set({ geo: g, place: nearestPlace(g).id }); })}>
+              📍 {x('Определить по геолокации', 'Геолокация бойынша анықтау')}
+            </button>
+            <p class="small muted">{x('Точка останется только в телефоне: так расстояние до ПНХЗ или хаба будет точным, а не от центра города.', 'Нүкте тек телефонда қалады: сонда ПМХЗ-ға не хабқа дейінгі қашықтық қала орталығынан емес, дәл болады.')}</p>
+            {p.geo && <div class="card accent small">{x(`Нашли: рядом с местом «${tr(nearestPlace(p.geo).name)}». Расстояния будут от тебя.`, `Таптық: «${tr(nearestPlace(p.geo).name)}» маңында. Қашықтық сенен есептеледі.`)}</div>}
+            <input type="search" value={find} onInput={(e) => setFind((e.target as HTMLInputElement).value)} placeholder={x('Найти: Майкаин, Астана, Омск…', 'Іздеу: Майқайың, Астана, Омбы…')} aria-label={x('Поиск места', 'Жерді іздеу')} />
+            {GROUPS.map((g) => {
+              const items = PLACES.filter((pl) => pl.kind === g.kind && (!find.trim() || `${pl.name.ru} ${pl.name.kk}`.toLowerCase().includes(find.trim().toLowerCase())));
+              if (!items.length) return null;
+              return (
+                <div class="stack-sm">
+                  <div class="label">{tr(g.name)}</div>
+                  <div class="row wrap">
+                    {items.map((pl) => (
+                      <button class="pill" aria-pressed={p.place === pl.id} onClick={() => set({ place: pl.id, geo: null })}>
+                        {tr(pl.name)}{pl.region ? <span class="muted"> · {tr(pl.region)}</span> : null}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
             <label class="field">
-              <span>{x('Село или посёлок (необязательно)', 'Ауыл не кент (міндетті емес)')}</span>
-              <input type="text" maxLength={40} value={p.placeOther} onInput={(e) => set({ placeOther: (e.target as HTMLInputElement).value })} placeholder={x('например, Шарбакты', 'мысалы, Шарбақты')} />
+              <span>{x('Нет в списке? Напиши своё село (необязательно)', 'Тізімде жоқ па? Ауылыңды жаз (міндетті емес)')}</span>
+              <input type="text" maxLength={40} value={p.placeOther} onInput={(e) => set({ placeOther: (e.target as HTMLInputElement).value })} placeholder={x('и выбери ближайшее место выше', 'және жоғарыдан ең жақын жерді таңда')} />
             </label>
           </>
         )}
 
         {step === 3 && (
-          <>
-            <h1>{x('Остаться или уехать?', 'Қалу ма, кету ме?')}</h1>
-            <p class="muted">{x('Любой ответ нормальный. Если думаешь уехать, покажем честное сравнение денег с другими городами.', 'Кез келген жауап қалыпты. Кетуді ойласаң, басқа қалалармен ақшаны адал салыстырып береміз.')}</p>
-            <div class="plans">
-              {PLANS.map((pl) => (
-                <button class="choice" aria-pressed={p.plan === pl.id} onClick={() => set({ plan: pl.id })}>
-                  <span class="ic" aria-hidden="true">{PLAN_ICON[pl.id]}</span>
-                  <b>{tr(pl.name)}</b>
-                </button>
-              ))}
-            </div>
-            <h2 style={{ marginTop: '28px' }}>{x('Чего хочешь сейчас?', 'Қазір не қалайсың?')}</h2>
-            <p class="small muted">{x('Можно несколько.', 'Бірнешеуін таңдауға болады.')}</p>
-            <div class="stack-sm">
-              {GOALS.map((g) => {
-                const on = p.goals.includes(g.id);
-                return (
-                  <button class="choice" style={{ minHeight: '52px' }} aria-pressed={on}
-                    onClick={() => set({ goals: on ? p.goals.filter((v) => v !== g.id) : [...p.goals, g.id as Goal] })}>
-                    <b style={{ fontWeight: 500 }}>{tr(g.name)}</b>
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        )}
-
-        {step === 4 && (
           <>
             <h1>{x('Что тебе интересно?', 'Саған не қызық?')}</h1>
             <p class="muted">{x('Выбери сколько хочешь. Не нашёл своего? Напиши ниже своими словами.', 'Қалағаныңша таңда. Өзіңдікі жоқ па? Төменде өз сөзіңмен жаз.')}</p>
@@ -157,6 +150,36 @@ export function Onboarding({ step: stepRaw }: { step?: string }) {
                 placeholder={x('например: люблю лошадей и хочу свою ферму; монтирую видео для тиктока', 'мысалы: жылқыны жақсы көремін, өз шаруашылығым болсын; тиктокқа бейне құрастырамын')} />
             </label>
             <TextHints text={p.interestsOther} chosen={p.interests} onAdd={(i) => set({ interests: [...p.interests, i] })} />
+          </>
+        )}
+
+        {step === 4 && (
+          <>
+            <h1>{x('Чего хочешь сейчас?', 'Қазір не қалайсың?')}</h1>
+            <p class="muted">{x('Можно несколько. От этого зависит, что мы поставим первым.', 'Бірнешеуін таңдауға болады. Бірінші не қоятынымыз осыған байланысты.')}</p>
+            <div class="stack-sm">
+              {GOALS.map((g) => {
+                const on = p.goals.includes(g.id);
+                return (
+                  <button class="choice" style={{ minHeight: '52px' }} aria-pressed={on}
+                    onClick={() => set({ goals: on ? p.goals.filter((v) => v !== g.id) : [...p.goals, g.id as Goal] })}>
+                    <b style={{ fontWeight: 500 }}>{tr(g.name)}</b>
+                  </button>
+                );
+              })}
+            </div>
+            <h2 style={{ marginTop: '24px' }}>{x('Сколько времени в неделю есть?', 'Аптасына қанша уақытың бар?')}</h2>
+            <div class="row wrap" role="radiogroup" aria-label={x('Часы в неделю', 'Аптасына сағат')}>
+              {HOURS.map((h) => <button class="pill" role="radio" aria-checked={p.hours === h.v} aria-pressed={p.hours === h.v} onClick={() => set({ hours: h.v })}>{tr(h.name)}</button>)}
+            </div>
+            <h2 style={{ marginTop: '24px' }}>{x('Как далеко готов ездить?', 'Қаншалықты алысқа бара аласың?')}</h2>
+            <div class="stack-sm" role="radiogroup" aria-label={x('Расстояние', 'Қашықтық')}>
+              {RANGES.map((rg) => (
+                <button class="choice" style={{ minHeight: '52px' }} role="radio" aria-checked={p.range === rg.id} onClick={() => set({ range: rg.id })}>
+                  <span><b style={{ fontWeight: 500 }}>{tr(rg.name)}</b><span class="small muted">{tr(rg.hint)}</span></span>
+                </button>
+              ))}
+            </div>
           </>
         )}
 
@@ -188,12 +211,32 @@ export function Onboarding({ step: stepRaw }: { step?: string }) {
             <p class="small muted">{x('Всё это хранится только в твоём телефоне. Удалить можно в разделе «Я».', 'Бұлардың бәрі тек телефоныңда сақталады. «Мен» бөлімінде өшіруге болады.')}</p>
           </>
         )}
+        {step === 6 && (
+          <>
+            <div class="label">{x('Последний вопрос, можно пропустить', 'Соңғы сұрақ, өткізіп жіберуге болады')}</div>
+            <h1>{x('Где ты видишь себя через 2–3 года?', '2–3 жылдан кейін өзіңді қай жерде көресің?')}</h1>
+            <p class="muted">{x('Здесь нет правильного ответа. Если думаешь об отъезде, покажем честное сравнение: сколько остаётся после аренды и еды здесь и в Астане. Если уже уехал(а), покажем, что есть дома.', 'Мұнда дұрыс жауап жоқ. Кетуді ойласаң, адал салыстыру көрсетеміз: жалдау мен тамақтан кейін мұнда және Астанада қанша қалады. Кетіп қалсаң, үйде не барын көрсетеміз.')}</p>
+            <div class="plans">
+              {PLANS.map((pl) => (
+                <button class="choice" aria-pressed={p.plan === pl.id} onClick={() => set({ plan: pl.id })}>
+                  <span class="ic" aria-hidden="true">{PLAN_ICON[pl.id]}</span>
+                  <b>{tr(pl.name)}</b>
+                </button>
+              ))}
+            </div>
+            <div class="card soft stack-sm" style={{ marginTop: '20px' }}>
+              <b>{x('Сохранить подбор на других устройствах?', 'Таңдауды басқа құрылғыларда сақтау керек пе?')}</b>
+              <span class="small muted">{x('Необязательно. Без входа всё работает и хранится в этом телефоне.', 'Міндетті емес. Кірмесең де бәрі жұмыс істейді, осы телефонда сақталады.')}</span>
+              <GoogleButton />
+            </div>
+          </>
+        )}
       </div>
 
       <div class="ob-foot">
-        {step < 5
+        {step < total - 1
           ? <button class="btn primary" disabled={!canNext} onClick={next}>{x('Дальше', 'Әрі қарай')}</button>
-          : <button class="btn primary" onClick={finish}>{x('Показать мои возможности', 'Мүмкіндіктерімді көрсету')}</button>}
+          : <button class="btn primary" onClick={finish}>{x('Показать, куда мне пойти', 'Қайда баратынымды көрсету')}</button>}
       </div>
     </div>
   );

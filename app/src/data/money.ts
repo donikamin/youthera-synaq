@@ -8,12 +8,14 @@ import type { Interest } from '../profile';
 export const SOURCES = {
   wage: { url: 'https://stat.gov.kz/ru/news/zarabotnaya-plata-za-iii-kvartal-2026-goda/', label: { ru: 'stat.gov.kz, зарплата за III квартал 2026', kk: 'stat.gov.kz, 2026 жылғы III тоқсан жалақысы' } },
   rent: { url: 'https://finratings.kz/news/17804-arenda-kvartir-v-kazakhstane-podeshevela-gde-silnee-vsego-upali-tseny-v-noiabre/', label: { ru: 'finratings.kz, аренда, ноябрь 2026', kk: 'finratings.kz, жалға алу, қараша 2026' } },
-  mzp: { url: 'https://prg.kz/document/?doc_id=37158289', label: { ru: 'МЗП и МРП на 2026 год', kk: '2026 жылғы ЕТЖ мен АЕК' } },
+  mzp: { url: 'https://prg.kz/document/?doc_id=1026672', label: { ru: 'МЗП, МРП и прожиточный минимум на 2026 год', kk: '2026 жылғы ЕТЖ, АЕК және ең төмен күнкөріс деңгейі' } },
 };
 
 export const MEDIAN_KZ = 332_259;   // медиана зарплаты по стране, III кв. 2026
 export const MZP_2026 = 85_000;     // минимальная зарплата
 export const MRP_2026 = 4_325;
+export const PM_2026 = 50_851;      // прожиточный минимум на 2026 год: еда и самое необходимое на одного человека
+export const FARE_GUESS = 150;      // наша оценка цены одной поездки на автобусе; человек может поправить
 
 export type City = { id: string; name: L; wage: number; wageArea: L; rent: number; home?: boolean };
 

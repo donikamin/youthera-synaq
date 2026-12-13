@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { x, tr } from '../i18n';
 import { profile, saveProfile, EXPERIENCE, type Experience } from '../profile';
-import { CITIES, SOURCES, MEDIAN_KZ, MZP_2026 } from '../data/money';
-import { compareCities, frameFor, sectorsFor, NET_SHARE } from '../logic/money';
+import { CITIES, SOURCES, MEDIAN_KZ, MZP_2026, PM_2026, FARE_GUESS } from '../data/money';
+import { compareCities, frameFor, sectorsFor, budget, netOf, START_WAGES } from '../logic/money';
 import { fmtTenge } from '../logic/format';
 import { logEvent } from '../api';
 
@@ -14,6 +14,10 @@ export function Money() {
   const [exp, setExp] = useState<Experience | null>(p.done ? p.experience : null);
   const [withParents, setWithParents] = useState(true);
   const [cities, setCities] = useState<string[]>(['pavlodar', 'astana', 'almaty']);
+  const [wageId, setWageId] = useState<'mzp' | 'median'>('mzp');
+  const [share, setShare] = useState(true);
+  const [fare, setFare] = useState(FARE_GUESS);
+  const trips = 44;
   useEffect(() => { logEvent('money_opened'); }, []);
 
   if (!exp) {
@@ -44,8 +48,59 @@ export function Money() {
     <div class="page stack-lg fade">
       <section class="stack-sm">
         <div class="label">{x('Остаться или уехать', 'Қалу ма, кету ме')}</div>
-        <h1>{x('Сколько остаётся на руках в разных городах', 'Әр қалада қолда қанша қалады')}</h1>
-        <p class="muted">{x('Средняя зарплата по региону минус налоги и аренда однокомнатной квартиры. Официальные данные, ссылки внизу.', 'Өңір бойынша орташа жалақыдан салық пен бір бөлмелі пәтер жалдауын шегеру. Ресми дерек, сілтемелер төменде.')}</p>
+        <h1>{x('Первый месяц на старте: что останется', 'Бастаудағы бірінші ай: не қалады')}</h1>
+        <p class="muted">{x('Не средняя зарплата, а честный расчёт для новичка: зарплата на руки минус жильё, еда и проезд. Минус значит, что без помощи родных не хватит.', 'Орташа жалақы емес, жаңадан бастаушыға адал есеп: қолға тиетін жалақыдан тұрғын үй, тамақ және жол шегеріледі. Минус болса, туыстардың көмегінсіз жетпейді.')}</p>
+      </section>
+
+      <section class="card stack">
+        <div class="seg" role="group" aria-label={x('Зарплата', 'Жалақы')}>
+          {START_WAGES.map((w) => (
+            <button aria-pressed={wageId === w.id} onClick={() => setWageId(w.id)}>
+              {w.id === 'mzp' ? x(`Минималка ${fmtTenge(w.gross)}`, `Ең төменгі ${fmtTenge(w.gross)}`) : x(`Медиана ${fmtTenge(w.gross)}`, `Медиана ${fmtTenge(w.gross)}`)}
+            </button>
+          ))}
+        </div>
+        <p class="small muted">{wageId === 'mzp'
+          ? x('Нижняя граница: меньше за полный месяц работы платить нельзя по закону. С неё часто начинают без опыта.', 'Төменгі шек: толық ай жұмыс үшін одан аз төлеуге заң бойынша болмайды. Тәжірибесіз көбіне осыдан бастайды.')
+          : x('Половина работающих в стране получает меньше этой суммы. Новичку до неё обычно нужен опыт.', 'Елде жұмыс істейтіндердің жартысы осыдан аз алады. Жаңадан бастаушыға оған жету үшін әдетте тәжірибе керек.')}</p>
+        <label class="check">
+          <input type="checkbox" checked={withParents} onChange={(e) => setWithParents((e.target as HTMLInputElement).checked)} />
+          <span>{x('В Павлодаре живу с родителями и не плачу аренду', 'Павлодарда ата-анаммен тұрамын, жалдау ақысын төлемеймін')}</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" checked={share} onChange={(e) => setShare((e.target as HTMLInputElement).checked)} />
+          <span>{x('В другом городе снимаю квартиру на двоих (плачу половину)', 'Басқа қалада пәтерді екеуміз жалдаймыз (жартысын төлеймін)')}</span>
+        </label>
+        <div class="budget-cards">
+          {(() => {
+            const gross = START_WAGES.find((w) => w.id === wageId)!.gross;
+            return CITIES.filter((c) => cities.includes(c.id)).map((c) => {
+              const b = budget({ gross, city: c, withParents, share, trips, fare });
+              const line = (label: string, v: number) => <div class="bl"><span>{label}</span><span>{v ? '− ' : ''}{fmtTenge(v)}</span></div>;
+              return (
+                <div class="card bcard">
+                  <b>{tr(c.name)}</b>
+                  <div class="bl"><span>{x('На руки', 'Қолға')}</span><b>{fmtTenge(b.net)}</b></div>
+                  {line(x('Жильё', 'Тұрғын үй'), b.rent)}
+                  {line(x('Еда и самое нужное', 'Тамақ және ең қажеттісі'), b.food)}
+                  {line(x('Проезд', 'Жол'), b.transport)}
+                  <div class={`bl total ${b.left < 0 ? 'neg' : 'pos'}`}><span>{x('Остаётся', 'Қалады')}</span><b>{b.left < 0 ? '− ' : ''}{fmtTenge(Math.abs(b.left))}</b></div>
+                </div>
+              );
+            });
+          })()}
+        </div>
+        <label class="field" style={{ maxWidth: '260px' }}>
+          <span class="small">{x('Цена одной поездки в твоём городе, ₸ (поправь, если знаешь точно)', 'Қалаңдағы бір сапардың бағасы, ₸ (нақты білсең, түзет)')}</span>
+          <input type="number" min={0} max={1000} step={10} value={fare} onInput={(e) => setFare(Math.max(0, Math.min(1000, Number((e.target as HTMLInputElement).value) || 0)))} />
+        </label>
+        <p class="small muted">{x(`Как считали: на руки = зарплата − 10% пенсионный взнос − 2% медстрахование − 10% налога с суммы выше ${fmtTenge(30 * 4325)}. Еда = прожиточный минимум ${fmtTenge(PM_2026)}: это нижняя граница, в жизни обычно больше. Аренда однокомнатной: медиана объявлений за ноябрь. Проезд: наша оценка, 2 поездки в день по будням.`,
+          `Қалай есептедік: қолға = жалақы − 10% зейнетақы жарнасы − 2% медициналық сақтандыру − ${fmtTenge(30 * 4325)}-ден асқан сомадан 10% салық. Тамақ = ең төмен күнкөріс ${fmtTenge(PM_2026)}: бұл төменгі шек, өмірде әдетте көбірек. Бір бөлмелі пәтер жалдау: қарашадағы хабарландырулар медианасы. Жол: біздің бағалау, жұмыс күндері күніне 2 сапар.`)}</p>
+      </section>
+
+      <section class="stack-sm">
+        <h2>{x('А если смотреть на средние зарплаты', 'Ал орташа жалақыға қарасақ')}</h2>
+        <p class="small muted">{x('Средняя по региону: в ней и опытные, и начальники, поэтому она выше того, что получит новичок.', 'Өңір бойынша орташа: оған тәжірибелілер де, басшылар да кіреді, сондықтан жаңадан бастаушы алатыннан жоғары.')}</p>
       </section>
 
       <section class="card stack">
@@ -56,13 +111,9 @@ export function Money() {
               onClick={() => setCities(on ? cities.filter((v) => v !== c.id) : [...cities, c.id])}>{tr(c.name)}</button>;
           })}
         </div>
-        <label class="check">
-          <input type="checkbox" checked={withParents} onChange={(e) => setWithParents((e.target as HTMLInputElement).checked)} />
-          <span>{x('В Павлодаре живу с родителями и не плачу аренду', 'Павлодарда ата-анаммен тұрамын, жалдау ақысын төлемеймін')}</span>
-        </label>
         <div class="bars">
           {rows.map((r) => {
-            const tax = Math.round(r.wage * (1 - NET_SHARE));
+            const tax = r.wage - netOf(r.wage);
             const w = (v: number) => `${Math.max(0, (v / max) * 100)}%`;
             return (
               <div class="bar-row">
@@ -80,7 +131,7 @@ export function Money() {
         <div class="legend">
           <span><i style={{ background: 'var(--accent)' }} />{x('остаётся', 'қалады')}</span>
           <span><i style={{ background: '#c9c9c9' }} />{x('аренда', 'жалдау')}</span>
-          <span><i style={{ background: '#e2e2e2' }} />{x('налоги ≈20%', 'салық ≈20%')}</span>
+          <span><i style={{ background: '#e2e2e2' }} />{x('налоги и взносы', 'салық пен жарналар')}</span>
         </div>
         {home && best && (
           <p>
@@ -132,7 +183,7 @@ export function Money() {
         <a class="link" href={SOURCES.wage.url} target="_blank" rel="noopener">{tr(SOURCES.wage.label)}</a>;{' '}
         <a class="link" href={SOURCES.rent.url} target="_blank" rel="noopener">{tr(SOURCES.rent.label)}</a>;{' '}
         <a class="link" href={SOURCES.mzp.url} target="_blank" rel="noopener">{tr(SOURCES.mzp.label)}</a>.
-        {x(' Зарплата по Павлодару: средняя по Павлодарской области. Налоги посчитаны грубо, около 20%.', ' Павлодар жалақысы: Павлодар облысы бойынша орташа. Салық шамамен 20% деп есептелді.')}
+        {x(' Зарплата по Павлодару: средняя по Павлодарской области. Налоги: ОПВ 10%, ВОСМС 2%, ИПН 10% после вычета 30 МРП.', ' Павлодар жалақысы: Павлодар облысы бойынша орташа. Салық: БЗЖ 10%, МӘМС 2%, 30 АЕК шегерімінен кейін ЖТС 10%.')}
       </p>
     </div>
   );

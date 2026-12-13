@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { EMPTY, type Profile } from '../profile';
 import { OPPS, ORGS, oppById } from '../data/opps';
-import { rankOpps, scoreOpp, interestsFromText } from './rank';
+import { rankOpps, scoreOpp, interestsFromText, pickPlan, homePoint, nextDate } from './rank';
 import { eligible, checkSlot } from './safety';
-import { compareCities, frameFor, gap, sectorsFor, NET_SHARE } from './money';
+import { compareCities, frameFor, gap, sectorsFor, netOf, budget } from './money';
 import { buildMessage, waShare, yandexPanorama } from './template';
 import { MZP_2026, MEDIAN_KZ, CITIES } from '../data/money';
 
@@ -38,6 +38,38 @@ describe('подбор (rank)', () => {
     const near = scoreOpp(oppById('crmi-free')!, p);
     const far = scoreOpp(oppById('bayan-tour')!, p);
     expect(near.km!).toBeLessThan(far.km!);
+  });
+  it('геолокация точнее центра: от точки у ПНХЗ завод ближе, чем от центра Павлодара', () => {
+    const pnhz = oppById('pnhz-exc') ?? OPPS.find((o) => o.org === 'pnhz')!;
+    const fromCentre = scoreOpp(pnhz, P({ age: '16-17', place: 'pavlodar' }));
+    const fromHome = scoreOpp(pnhz, P({ age: '16-17', place: 'pavlodar', geo: { lat: 52.36, lon: 76.93 } }));
+    expect(fromHome.km!).toBeLessThan(fromCentre.km!);
+    expect(fromHome.exact).toBe(true);
+    expect(fromCentre.exact).toBe(false);
+    expect(homePoint({ geo: null, place: 'pavlodar' })!.exact).toBe(false);
+  });
+  it('«ещё подойдёт» разнообразно: не больше двух одного типа и одна возможность от организации', () => {
+    const r = rankOpps(P({ age: '16-17', interests: ['it'], goals: ['understand', 'hobby'], place: 'pavlodar' }));
+    const plan = pickPlan(r.shown);
+    expect(plan.best).not.toBeNull();
+    const orgs = [plan.best!, ...plan.good].map((s) => s.opp.org);
+    expect(new Set(orgs).size).toBe(orgs.length);
+    const types: Record<string, number> = {};
+    for (const s of [plan.best!, ...plan.good]) types[s.opp.type] = (types[s.opp.type] ?? 0) + 1;
+    for (const n of Object.values(types)) expect(n).toBeLessThanOrEqual(2);
+    expect(plan.best!.opp.id).toBe(r.shown[0].opp.id);
+  });
+  it('спорт из своих слов: «хожу на бокс» → секции', () => {
+    expect(interestsFromText('хожу на бокс и футбол')).toContain('sport');
+    expect(interestsFromText('люблю рисовать и петь')).toContain('art');
+  });
+  it('прошедшая дата не считается «скоро»', () => {
+    const o = { ...OPPS[0], date: '2026-01-10', dateEnd: undefined };
+    expect(nextDate(o, new Date('2026-12-13'))).toBeNull();
+    expect(nextDate({ ...o, date: '2027-06-25' }, new Date('2026-12-13'))).toBe('2027-06-25');
+  });
+  it('у каждой новой возможности указано, когда', () => {
+    for (const o of OPPS) expect(o.when.ru.length, o.id).toBeGreaterThan(3);
   });
   it('каждое «почему тебе» объясняет реальные баллы', () => {
     const s = scoreOpp(oppById('hub-ai')!, P({ age: '16-17', interests: ['it'], goals: ['study'] }));
@@ -74,7 +106,7 @@ describe('деньги', () => {
     const rows = compareCities({ withParents: true, cityIds: ['pavlodar', 'astana'] });
     const home = rows.find((r) => r.city.id === 'pavlodar')!;
     expect(home.rent).toBe(0);
-    expect(home.leftNet).toBe(Math.round(home.wage * NET_SHARE));
+    expect(home.leftNet).toBe(netOf(home.wage));
   });
   it('без родителей Павлодар платит аренду', () => {
     const rows = compareCities({ withParents: false, cityIds: ['pavlodar'] });
@@ -89,6 +121,17 @@ describe('деньги', () => {
   it('новичку не показываем среднюю: рамка от МЗП до медианы', () => {
     expect(frameFor('none', 446_679)).toEqual({ from: MZP_2026, to: MEDIAN_KZ, note: 'start' });
     expect(frameFor('years3', 446_679).from).toBe(446_679);
+  });
+  it('на руки: с МЗП 85 000 налога почти нет, только взносы 12%', () => {
+    expect(netOf(85_000)).toBe(74_800);
+    expect(netOf(446_679)).toBeLessThan(446_679 * 0.85);
+  });
+  it('бюджет новичка в Астане на минималке уходит в минус, и мы это показываем', () => {
+    const astana = CITIES.find((c) => c.id === 'astana')!;
+    const b = budget({ gross: MZP_2026, city: astana, withParents: true, share: true, trips: 44, fare: 150 });
+    expect(b.left).toBeLessThan(0);
+    const home = CITIES.find((c) => c.id === 'pavlodar')!;
+    expect(budget({ gross: MZP_2026, city: home, withParents: true, share: true, trips: 44, fare: 150 }).rent).toBe(0);
   });
   it('отрасли под интересы отсортированы по зарплате', () => {
     const s = sectorsFor(['it', 'agro']);
