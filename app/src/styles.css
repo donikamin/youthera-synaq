@@ -288,3 +288,27 @@ hr.sep { border: 0; border-top: 1px solid var(--line); margin: 24px 0; }
 .bcard .bl.total { border-top: 2px solid var(--ink); padding-top: 6px; }
 .bcard .bl.total span:first-child { color: var(--ink); font-weight: 600; }
 .bcard .neg b { color: var(--bad); } .bcard .pos b { color: var(--accent); }
+
+/* Демо для жюри: панель подсказок над вкладками */
+.demo { position: fixed; left: 0; right: 0; bottom: calc(var(--tab) + 8px + env(safe-area-inset-bottom)); z-index: 30; padding: 0 12px; pointer-events: none; }
+.demo-in { pointer-events: auto; max-width: 536px; margin: 0 auto; background: var(--ink); color: #fff; border-radius: var(--r-lg); padding: 14px 16px; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+.demo-x { color: #fff; font-size: 14px; }
+.demo-btn { background: rgba(255,255,255,.12); color: #fff; border-color: transparent; }
+.demo-next { margin-left: auto; }
+.has-demo .page { padding-bottom: calc(var(--tab) + 230px + env(safe-area-inset-bottom)); }
+
+/* Путь дома: лестница шагов */
+.path-sum { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; min-height: 44px; }
+.path-sum::-webkit-details-marker { display: none; }
+.path-ic { width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft); display: grid; place-items: center; font-size: 22px; flex: none; }
+.tl { list-style: none; margin: 8px 0 0; padding: 0; position: relative; }
+.tl::before { content: ''; position: absolute; left: 15px; top: 16px; bottom: 16px; width: 2px; background: var(--line); }
+.tl li { position: relative; display: flex; gap: 12px; padding: 8px 0; }
+.tl-n { position: relative; z-index: 1; width: 32px; height: 32px; flex: none; border-radius: 999px; background: var(--surface); border: 2px solid var(--line); display: grid; place-items: center; font-size: 14px; font-weight: 600; }
+.tl li.now .tl-n { border-color: var(--accent); color: var(--accent); }
+.tl li.fin .tl-n { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tl-body { display: flex; flex-direction: column; gap: 3px; text-decoration: none; flex: 1; padding: 4px 0; }
+a.tl-body:hover b { text-decoration: underline; }
+.demo-x + .demo-x { margin-left: 12px; }
+.demo-pill { pointer-events: auto; margin-left: auto; display: block; background: var(--ink); color: #fff; border-color: var(--ink); box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.demo:has(.demo-pill) { display: flex; justify-content: flex-end; max-width: 560px; margin: 0 auto; }

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
 import { x, tr, lang } from '../i18n';
-import { ORGS, OPPS, oppById, orgById } from '../data/opps';
-import { orgLogin, orgBookings, orgSetStatus, orgAddSlot, type OrgBooking } from '../api';
-import { checkSlot, TYPE_MIN_AGE, type SlotIssue } from '../logic/safety';
+import { ORGS, OPPS, TYPES, oppById, orgById, typeById, type OppType } from '../data/opps';
+import { orgLogin, orgBookings, orgSetStatus, orgAddSlot, orgProposals, orgProposeOpp, ApiError, type OrgBooking, type Proposal } from '../api';
+import { checkSlot, checkProposal, TYPE_MIN_AGE, type SlotIssue, type OppIssue } from '../logic/safety';
 import { fmtDateTime } from '../logic/format';
 import { loadSlots } from '../state';
 import { ROLES } from '../profile';
+import { inDemo } from '../demo';
 
 // Кабинет организации: заявки, ответ человеку, отметка «пришёл» (после неё можно оставить отзыв)
 // и новые даты. Код хранится только в этой вкладке: закрыл вкладку = вышел.
@@ -27,7 +28,8 @@ const ST: Record<string, [string, string]> = {
 
 function Login({ onIn }: { onIn: (s: Sess) => void }) {
   const [org, setOrg] = useState(BOOKABLE_ORGS[0].id);
-  const [code, setCode] = useState('');
+  // в демо для жюри код тестовых организаций подставлен заранее
+  const [code, setCode] = useState(inDemo() ? 'DEMO-2026' : '');
   const [err, setErr] = useState(false);
   const [busy, setBusy] = useState(false);
   const submit = async () => {
@@ -129,6 +131,115 @@ function AddSlot({ s }: { s: Sess }) {
   );
 }
 
+const OPP_ISSUE: Record<OppIssue, [string, string]> = {
+  min_age_low: ['Для этого формата минимальный возраст выше.', 'Бұл форматқа ең төменгі жас жоғарырақ.'],
+  max_below_min: ['Верхний возраст меньше нижнего.', 'Жоғарғы жас төменгісінен кіші.'],
+  title_short: ['Название: хотя бы 5 символов.', 'Атауы: кемінде 5 таңба.'],
+  summary_short: ['Опишите подробнее: хотя бы 20 символов.', 'Толығырақ жазыңыз: кемінде 20 таңба.'],
+  no_source: ['Нужна ссылка на ваш сайт или пост, где это объявлено.', 'Бұл жарияланған сайтыңызға не постыңызға сілтеме керек.'],
+};
+const PST: Record<Proposal['status'], [string, string, string]> = {
+  pending: ['на проверке', 'тексерілуде', 'st-new'],
+  approved: ['в ленте', 'лентада', 'st-confirmed'],
+  rejected: ['не принято', 'қабылданбады', 'st-declined'],
+};
+
+// Организация сама предлагает возможность. В ленту она попадает после проверки командой:
+// источник, возраст, адрес. Так каталог растёт без нас, но остаётся проверенным.
+function ProposeOpp({ s }: { s: Sess }) {
+  const [list, setList] = useState<Proposal[] | null>(null);
+  const [off, setOff] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [type, setType] = useState<OppType>('excursion');
+  const [title, setTitle] = useState('');
+  const [summary, setSummary] = useState('');
+  const [minAge, setMinAge] = useState(14);
+  const [maxAge, setMaxAge] = useState<number | null>(null);
+  const [when, setWhen] = useState('');
+  const [cost, setCost] = useState('');
+  const [steps, setSteps] = useState('');
+  const [source, setSource] = useState('');
+  const [tried, setTried] = useState(false);
+  const [state, setState] = useState<'idle' | 'busy' | 'ok' | 'err' | 'many'>('idle');
+
+  const load = () => orgProposals(s.org, s.code).then((l) => { setList(l); setOff(false); })
+    .catch((e) => { setList([]); if (e instanceof ApiError && !e.offline) setOff(true); });
+  useEffect(() => { load(); }, [s.org]);
+
+  const issues = checkProposal({ type, title, summary, minAge, maxAge, source });
+  const send = async () => {
+    setTried(true);
+    if (issues.length) return;
+    setState('busy');
+    try {
+      await orgProposeOpp(s.org, s.code, { type, title, summary, minAge, maxAge, when, cost, steps, source });
+      setState('ok'); setTitle(''); setSummary(''); setWhen(''); setCost(''); setSteps(''); setSource(''); setTried(false);
+      load();
+    } catch (e) {
+      setState(e instanceof ApiError && e.code.includes('too_many_pending') ? 'many' : 'err');
+    }
+  };
+  const tval = (e: Event) => (e.target as HTMLInputElement).value;
+
+  return (
+    <section class="stack-sm">
+      <h2>{x('Ваши возможности', 'Сіздің мүмкіндіктеріңіз')}</h2>
+      <p class="small muted">{x('Предложите экскурсию, кружок, практику или день открытых дверей. Мы проверим источник и возраст и добавим в ленту, обычно за 1 день.',
+        'Экскурсия, үйірме, практика не ашық есік күнін ұсыныңыз. Дереккөз бен жасты тексеріп, лентаға қосамыз, әдетте 1 күнде.')}</p>
+      {list && list.length > 0 && (
+        <div class="stack-sm">
+          {list.map((pr) => (
+            <div class="card row small">
+              <span>{typeById(pr.type as OppType)?.icon} {pr.title}</span><span class="sp" />
+              <span class={`status ${PST[pr.status][2]}`}>{x(PST[pr.status][0], PST[pr.status][1])}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {off && <div class="card soft small">{x('Приём предложений скоро включится: здесь можно будет предложить свою возможность.', 'Ұсыныс қабылдау жақында қосылады: мұнда өз мүмкіндігіңізді ұсына аласыз.')}</div>}
+      {off ? null : !open ? (
+        <button class="btn block" onClick={() => { setOpen(true); setState('idle'); }}>＋ {x('Предложить новую возможность', 'Жаңа мүмкіндік ұсыну')}</button>
+      ) : (
+        <div class="card stack">
+          <label class="field"><span>{x('Формат', 'Формат')}</span>
+            <select value={type} onChange={(e) => { const t = tval(e) as OppType; setType(t); setMinAge(Math.max(minAge, TYPE_MIN_AGE[t])); }}>
+              {TYPES.map((t) => <option value={t.id}>{t.icon} {tr(t.name)}</option>)}
+            </select>
+          </label>
+          <label class="field"><span>{x('Название', 'Атауы')}</span>
+            <input type="text" maxLength={120} value={title} onInput={(e) => setTitle(tval(e))} placeholder={x('Экскурсия в цех для 9–11 классов', '9–11 сыныптарға цехқа экскурсия')} />
+          </label>
+          <label class="field"><span>{x('Что будет и для кого', 'Не болады және кімге')}</span>
+            <textarea maxLength={600} value={summary} onInput={(e) => setSummary(tval(e))} />
+          </label>
+          <div class="row">
+            <label class="field" style={{ flex: 1 }}><span>{x('С лет', 'Жастан')}</span>
+              <input type="number" min={10} max={30} value={minAge} onInput={(e) => setMinAge(Number(tval(e)))} /></label>
+            <label class="field" style={{ flex: 1 }}><span>{x('До лет (необяз.)', 'Жасқа дейін (міндетті емес)')}</span>
+              <input type="number" min={10} max={40} value={maxAge ?? ''} onInput={(e) => setMaxAge(tval(e) ? Number(tval(e)) : null)} /></label>
+          </div>
+          <label class="field"><span>{x('Когда', 'Қашан')}</span>
+            <input type="text" maxLength={200} value={when} onInput={(e) => setWhen(tval(e))} placeholder={x('Каждую пятницу в 15:00 или «по заявке школы»', 'Әр жұма 15:00 не «мектеп өтінімі бойынша»')} /></label>
+          <label class="field"><span>{x('Стоимость', 'Бағасы')}</span>
+            <input type="text" maxLength={200} value={cost} onInput={(e) => setCost(tval(e))} placeholder={x('Бесплатно', 'Тегін')} /></label>
+          <label class="field"><span>{x('Как попасть', 'Қалай қатысуға болады')}</span>
+            <textarea maxLength={600} value={steps} onInput={(e) => setSteps(tval(e))} /></label>
+          <label class="field"><span>{x('Ссылка на объявление (сайт, Instagram)', 'Хабарландыру сілтемесі (сайт, Instagram)')}</span>
+            <input type="url" maxLength={300} value={source} onInput={(e) => setSource(tval(e))} placeholder="https://" /></label>
+          {tried && issues.map((i) => <div class="card warn small">⚠ {x(OPP_ISSUE[i][0], OPP_ISSUE[i][1])}</div>)}
+          {state === 'ok' && <div class="card accent small">{x('Отправлено на проверку. Статус появится выше.', 'Тексеруге жіберілді. Мәртебесі жоғарыда шығады.')}</div>}
+          {state === 'many' && <div class="card bad small">{x('У вас уже 5 предложений на проверке. Дождитесь ответа.', 'Сізде тексерілетін 5 ұсыныс бар. Жауапты күтіңіз.')}</div>}
+          {state === 'err' && <div class="card bad small">{x('Не отправилось. Проверьте поля и интернет.', 'Жіберілмеді. Өрістер мен интернетті тексеріңіз.')}</div>}
+          <div class="row">
+            <button class="btn ghost" onClick={() => setOpen(false)}>{x('Закрыть', 'Жабу')}</button>
+            <button class="btn primary" style={{ flex: 1 }} disabled={state === 'busy'} onClick={send}>{x('Отправить на проверку', 'Тексеруге жіберу')}</button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function Org() {
   const [sess, setSess] = useState(getSess());
   const [list, setList] = useState<OrgBooking[] | null>(null);
@@ -159,6 +270,7 @@ export function Org() {
         <h2>{x('Новая дата', 'Жаңа күн')}</h2>
         <AddSlot s={sess} />
       </section>
+      <ProposeOpp s={sess} />
     </div>
   );
 }

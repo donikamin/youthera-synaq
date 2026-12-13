@@ -18,6 +18,8 @@ import { Me } from './screens/Me';
 import { Org } from './screens/Org';
 import { Safety, Metrics } from './screens/Info';
 import { Survey } from './screens/Survey';
+import { Path } from './screens/Path';
+import { DemoBar, demoStep, startDemo } from './demo';
 
 function Router() {
   const [, a, b] = route.value.split('/');
@@ -35,6 +37,7 @@ function Router() {
     case 'safety': return <Safety />;
     case 'metrics': return <Metrics />;
     case 'survey': return <Survey />;
+    case 'path': return <Path />;
     default: return <Feed />;
   }
 }
@@ -56,6 +59,7 @@ function App() {
     return () => window.removeEventListener('online', onOnline);
   }, []);
   useEffect(() => { document.documentElement.lang = lang.value; }, [lang.value]);
+  useEffect(() => { document.documentElement.classList.toggle('has-demo', demoStep.value !== null); }, [demoStep.value]);
 
   const [, a] = route.value.split('/');
   const bare = a === 'start' || a === 'survey' || (!a && !profile.value.done);
@@ -89,10 +93,14 @@ function App() {
           </div>
         </nav>
       )}
+      <DemoBar />
       {toast.value && <div class="toast" role="status">{toast.value}</div>}
     </>
   );
 }
+
+// ссылка для жюри: /app.html?demo=1 сразу запускает демо (до первого события, чтобы метрика его не видела)
+if (/[?&]demo=1/.test(location.search) && demoStep.value === null) startDemo();
 
 async function boot() {
   await consumeAuthHash();

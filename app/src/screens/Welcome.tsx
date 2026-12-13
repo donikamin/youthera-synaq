@@ -1,5 +1,6 @@
 import { x } from '../i18n';
 import { GoogleButton } from '../ui-auth';
+import { startDemo } from '../demo';
 
 // Первый экран приложения. Ценность сразу: можно смотреть всё без профиля и без регистрации.
 export function Welcome() {
@@ -15,6 +16,7 @@ export function Welcome() {
         <a class="btn primary block" href="#/start/0">{x('Подобрать, куда мне пойти', 'Қайда баратынымды таңдау')}</a>
         <a class="btn block" href="#/feed">{x('Посмотреть без профиля', 'Профильсіз көру')}</a>
         <GoogleButton />
+        <button class="btn ghost block" onClick={startDemo}>▶ {x('Демо за 60 секунд', '60 секундтық демо')}</button>
       </div>
       <div class="facts">
         <div><span class="label">{x('Регистрация', 'Тіркелу')}</span><b>{x('не нужна', 'қажет емес')}</b></div>

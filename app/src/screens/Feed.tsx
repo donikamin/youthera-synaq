@@ -105,11 +105,19 @@ export function Feed() {
         <a class="card accent row" href="#/money" style={{ textDecoration: 'none' }}>
           <span style={{ fontSize: '28px' }} aria-hidden="true">₸</span>
           <span class="stack-sm">
-            <b>{x('Сравни честно: Павлодар или Астана', 'Адал салыстыр: Павлодар ма, Астана ма')}</b>
+            <b>{x('Сравни честно: Павлодар, Астана или Новосибирск', 'Адал салыстыр: Павлодар, Астана әлде Новосібір')}</b>
             <span class="small muted">{x('Зарплата новичка, аренда, еда и проезд: что остаётся в месяц', 'Жаңадан бастаушы жалақысы, жалдау, тамақ және жол: айына не қалады')}</span>
           </span>
         </a>
       )}
+
+      <a class="card row" href="#/path" style={{ textDecoration: 'none' }}>
+        <span style={{ fontSize: '28px' }} aria-hidden="true">🪜</span>
+        <span class="stack-sm">
+          <b>{x('Путь дома: от экскурсии до работы', 'Үйдегі жол: экскурсиядан жұмысқа дейін')}</b>
+          <span class="small muted">{x('Пошагово, с зарплатой отрасли в конце, не уезжая из области', 'Қадам-қадаммен, соңында сала жалақысы, облыстан кетпей')}</span>
+        </span>
+      </a>
 
       {upcoming.length > 0 && (
         <section class="stack-sm">

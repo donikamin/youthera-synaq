@@ -157,6 +157,13 @@ export const orgLogin = (org: string, code: string) => rpc<boolean>('org_login',
 export const orgBookings = (org: string, code: string) => rpc<OrgBooking[]>('org_bookings', { p_org: org, p_code: code });
 export const orgSetStatus = (org: string, code: string, booking: string, status: string, message: string) =>
   rpc<boolean>('org_set_status', { p_org: org, p_code: code, p_booking: booking, p_status: status, p_message: message });
+export type Proposal = { id: string; type: string; title: string; status: 'pending' | 'approved' | 'rejected'; review_note: string | null; created_at: string };
+export const orgProposals = (org: string, code: string) => rpc<Proposal[]>('org_proposals', { p_org: org, p_code: code });
+export const orgProposeOpp = (org: string, code: string, d: { type: string; title: string; summary: string; minAge: number; maxAge: number | null; when: string; cost: string; steps: string; source: string }) =>
+  rpc<string>('org_propose_opp', {
+    p_org: org, p_code: code, p_type: d.type, p_title: d.title, p_summary: d.summary, p_min_age: d.minAge,
+    p_max_age: d.maxAge, p_when: d.when, p_cost: d.cost, p_steps: d.steps, p_source: d.source,
+  });
 export const orgAddSlot = (org: string, code: string, s: { probe: string; startsAt: string; duration: number; capacity: number; minAge: number; place: string }) =>
   rpc<string>('org_add_slot', {
     p_org: org, p_code: code, p_probe: s.probe, p_starts_at: s.startsAt, p_duration: s.duration,

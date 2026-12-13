@@ -90,8 +90,8 @@ export function Survey() {
       <section class="stack-sm"><h2>5. {x('Что мешает пойти?', 'Баруға не кедергі?')}</h2><p class="small muted">{x('Можно несколько', 'Бірнешеуін таңдауға болады')}</p>{many(S_BARRIERS, barriers, setBarriers)}</section>
       <section class="stack-sm"><h2>6. {x('Что тебе сейчас интереснее всего?', 'Қазір саған не қызық?')}</h2><p class="small muted">{x('До трёх', 'Үшке дейін')}</p>{many(S_INTERESTS, interests, setInterests, 3)}</section>
       <section class="stack-sm"><h2>7. {x('После учёбы хочешь остаться в Павлодарской области?', 'Оқудан кейін Павлодар облысында қалғың келе ме?')}</h2>{one(S_PLAN, plan, setPlan, 'plan')}</section>
-      <section class="stack-sm"><h2>8. {x('Что обязательно должно быть в приложении «куда пойти рядом с домом»?', '«Үйдің жанында қайда бару» қосымшасында міндетті түрде не болуы керек?')}</h2>
-        <label class="field"><span class="small muted">{x('По желанию. Не пиши имя и телефон.', 'Міндетті емес. Атыңды, телефоныңды жазба.')}</span>
+      <section class="stack-sm"><h2>8. {x('Куда бы ты сходил(а), если бы знал(а), как туда попасть?', 'Қалай баруды білсең, қайда барар едің?')}</h2>
+        <label class="field"><span class="small muted">{x('Одно-два слова. Например: на завод, в IT-кружок, на пробу в колледж, в секцию бокса. По желанию, имя и телефон не пиши.', 'Бір-екі сөз. Мысалы: зауытқа, IT үйірмесіне, колледжге сынаққа, бокс секциясына. Міндетті емес, атыңды, телефоныңды жазба.')}</span>
           <textarea rows={3} maxLength={400} value={wish} onInput={(e) => setWish((e.target as HTMLTextAreaElement).value)} /></label></section>
       <button class="btn primary block" disabled={!ready || busy} onClick={send}>{busy ? x('Отправляем…', 'Жіберіп жатырмыз…') : x('Отправить ответ', 'Жауапты жіберу')}</button>
       {!ready && <p class="small muted">{x('Нужны ответы на вопросы 1, 2, 3 и 7.', '1, 2, 3 және 7-сұрақтарға жауап керек.')}</p>}

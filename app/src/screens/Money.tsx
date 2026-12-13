@@ -13,7 +13,7 @@ export function Money() {
   const p = profile.value;
   const [exp, setExp] = useState<Experience | null>(p.done ? p.experience : null);
   const [withParents, setWithParents] = useState(true);
-  const [cities, setCities] = useState<string[]>(['pavlodar', 'astana', 'almaty']);
+  const [cities, setCities] = useState<string[]>(['pavlodar', 'astana', 'novosibirsk', 'omsk']);
   const [wageId, setWageId] = useState<'mzp' | 'median'>('mzp');
   const [share, setShare] = useState(true);
   const [fare, setFare] = useState(FARE_GUESS);
@@ -74,7 +74,7 @@ export function Money() {
         <div class="budget-cards">
           {(() => {
             const gross = START_WAGES.find((w) => w.id === wageId)!.gross;
-            return CITIES.filter((c) => cities.includes(c.id)).map((c) => {
+            return CITIES.filter((c) => !c.abroad && cities.includes(c.id)).map((c) => {
               const b = budget({ gross, city: c, withParents, share, trips, fare });
               const line = (label: string, v: number) => <div class="bl"><span>{label}</span><span>{v ? '− ' : ''}{fmtTenge(v)}</span></div>;
               return (
@@ -104,20 +104,25 @@ export function Money() {
       </section>
 
       <section class="card stack">
-        <div class="row wrap">
-          {CITIES.map((c) => {
-            const on = cities.includes(c.id);
-            return <button class="pill" aria-pressed={on} disabled={c.home}
-              onClick={() => setCities(on ? cities.filter((v) => v !== c.id) : [...cities, c.id])}>{tr(c.name)}</button>;
-          })}
-        </div>
+        {[false, true].map((abroad) => (
+          <div class="stack-sm">
+            <span class="label">{abroad ? x('Россия: куда уезжают учиться', 'Ресей: оқуға кететін жер') : x('Казахстан', 'Қазақстан')}</span>
+            <div class="row wrap">
+              {CITIES.filter((c) => !!c.abroad === abroad).map((c) => {
+                const on = cities.includes(c.id);
+                return <button class="pill" aria-pressed={on} disabled={c.home}
+                  onClick={() => setCities(on ? cities.filter((v) => v !== c.id) : [...cities, c.id])}>{tr(c.name)}</button>;
+              })}
+            </div>
+          </div>
+        ))}
         <div class="bars">
           {rows.map((r) => {
-            const tax = r.wage - netOf(r.wage);
+            const tax = r.city.net ? Math.round(r.wage * (1 - r.city.net)) : r.wage - netOf(r.wage);
             const w = (v: number) => `${Math.max(0, (v / max) * 100)}%`;
             return (
               <div class="bar-row">
-                <div class="row"><b>{tr(r.city.name)}</b><span class="sp" /><b>{fmtTenge(r.leftNet)}</b></div>
+                <div class="row"><b>{r.city.abroad ? '🇷🇺 ' : ''}{tr(r.city.name)}</b><span class="sp" /><b>{fmtTenge(r.leftNet)}</b></div>
                 <div class="bar-track" role="img" aria-label={`${tr(r.city.name)}: ${fmtTenge(r.leftNet)}`}>
                   <i class="left" style={{ width: w(Math.max(0, r.leftNet)) }} />
                   <i class="rent" style={{ width: w(r.rent) }} />
@@ -131,7 +136,7 @@ export function Money() {
         <div class="legend">
           <span><i style={{ background: 'var(--accent)' }} />{x('остаётся', 'қалады')}</span>
           <span><i style={{ background: '#c9c9c9' }} />{x('аренда', 'жалдау')}</span>
-          <span><i style={{ background: '#e2e2e2' }} />{x('налоги и взносы', 'салық пен жарналар')}</span>
+          <span><i style={{ background: '#e2e2e2' }} />{x('налоги и взносы (в РФ НДФЛ 13%)', 'салық пен жарналар (РФ-та 13%)')}</span>
         </div>
         {home && best && (
           <p>
@@ -174,6 +179,8 @@ export function Money() {
           <li>{x('Дорога домой и связь с семьёй', 'Үйге жол және отбасымен байланыс')}</li>
           <li>{x('Конкуренция: в Астану переезжают десятки тысяч человек в год', 'Бәсекелестік: Астанаға жылына ондаған мың адам көшеді')}</li>
           <li>{x('Можно ли начать дома и уехать уже с опытом', 'Үйде бастап, тәжірибемен кетуге бола ма')}</li>
+          <li>{x('Россия: суммы в тенге меняются вместе с курсом рубля; это средняя по региону, студент обычно получает меньше', 'Ресей: теңгедегі сома рубль бағамымен бірге өзгереді; бұл өңір орташасы, студент әдетте азырақ алады')}</li>
+          <li>{x('По оценке акима области, 50–60% уехавших учиться в Россию там и остаются. Решение «где учиться» часто становится решением «где жить»', 'Облыс әкімінің бағалауынша, Ресейге оқуға кеткендердің 50–60%-ы сонда қалады. «Қайда оқу» шешімі көбіне «қайда тұру» шешіміне айналады')}</li>
         </ul>
         <a class="btn primary block" href="#/feed">{x('Посмотреть возможности дома', 'Үйдегі мүмкіндіктерді көру')}</a>
       </section>
@@ -182,7 +189,11 @@ export function Money() {
         {x('Источники: ', 'Дереккөздер: ')}
         <a class="link" href={SOURCES.wage.url} target="_blank" rel="noopener">{tr(SOURCES.wage.label)}</a>;{' '}
         <a class="link" href={SOURCES.rent.url} target="_blank" rel="noopener">{tr(SOURCES.rent.label)}</a>;{' '}
-        <a class="link" href={SOURCES.mzp.url} target="_blank" rel="noopener">{tr(SOURCES.mzp.label)}</a>.
+        <a class="link" href={SOURCES.mzp.url} target="_blank" rel="noopener">{tr(SOURCES.mzp.label)}</a>;{' '}
+        <a class="link" href={SOURCES.ru_wage.url} target="_blank" rel="noopener">{tr(SOURCES.ru_wage.label)}</a>;{' '}
+        <a class="link" href={SOURCES.ru_rent.url} target="_blank" rel="noopener">{tr(SOURCES.ru_rent.label)}</a>;{' '}
+        <a class="link" href={SOURCES.ru_rent_tomsk.url} target="_blank" rel="noopener">{tr(SOURCES.ru_rent_tomsk.label)}</a>;{' '}
+        <a class="link" href={SOURCES.rub.url} target="_blank" rel="noopener">{tr(SOURCES.rub.label)}</a>.
         {x(' Зарплата по Павлодару: средняя по Павлодарской области. Налоги: ОПВ 10%, ВОСМС 2%, ИПН 10% после вычета 30 МРП.', ' Павлодар жалақысы: Павлодар облысы бойынша орташа. Салық: БЗЖ 10%, МӘМС 2%, 30 АЕК шегерімінен кейін ЖТС 10%.')}
       </p>
     </div>

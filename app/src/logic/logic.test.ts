@@ -190,3 +190,41 @@ describe('организации «в каждом районе»', () => {
     expect(s.reasons.some((r) => r.k === 'near' || r.k === 'far')).toBe(false);
   });
 });
+
+describe('путь дома', () => {
+  it('каждый шаг ведёт на реальную возможность, финиш на реальную отрасль', async () => {
+    const { PATHS } = await import('../data/paths');
+    const { SECTORS } = await import('../data/money');
+    for (const p of PATHS) {
+      expect(SECTORS.some((s) => s.id === p.sector), p.id).toBe(true);
+      for (const s of p.steps) expect(oppById(s.opp), `${p.id}/${s.opp}`).toBeTruthy();
+    }
+  });
+  it('интерес к IT ставит IT-путь первым', async () => {
+    const { pathsFor } = await import('../data/paths');
+    expect(pathsFor(['it'])[0].path.id).toBe('it');
+  });
+});
+
+describe('Россия в сравнении', () => {
+  it('для российских городов налог 13%, не 20%', () => {
+    const [r] = compareCities({ withParents: false, cityIds: ['omsk'] });
+    expect(r.leftNet).toBe(Math.round(r.wage * 0.87 - r.rent));
+  });
+  it('с родителями дома в Павлодаре остаётся больше, чем в Новосибирске с арендой', () => {
+    const rows = compareCities({ withParents: true, cityIds: ['pavlodar', 'novosibirsk'] });
+    expect(gap(rows, 'pavlodar', 'novosibirsk')).toBeGreaterThan(0);
+  });
+});
+
+describe('предложение возможности от организации', () => {
+  it('нормальное предложение проходит', async () => {
+    const { checkProposal } = await import('./safety');
+    expect(checkProposal({ type: 'excursion', title: 'Экскурсия в цех', summary: 'Покажем цех и расскажем о профессиях', minAge: 14, maxAge: null, source: 'https://example.kz/news/1' })).toEqual([]);
+  });
+  it('работу для 14 лет и предложение без ссылки не пропускает', async () => {
+    const { checkProposal } = await import('./safety');
+    const issues = checkProposal({ type: 'job', title: 'Работа', summary: 'коротко', minAge: 14, maxAge: 12, source: 'нет' });
+    expect(issues).toEqual(expect.arrayContaining(['min_age_low', 'max_below_min', 'summary_short', 'no_source']));
+  });
+});
