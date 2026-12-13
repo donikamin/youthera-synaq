@@ -30,10 +30,15 @@ export function Survey() {
   const [plan, setPlan] = useState('');
   const [wish, setWish] = useState('');
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(() => { try { return !!localStorage.getItem(DONE_KEY); } catch { return false; } });
+  // «Спасибо» показываем только после настоящей отправки. Если с телефона уже отвечали, форма открыта:
+  // в классе опрос часто проходят по очереди на одном телефоне.
+  const [done, setDone] = useState(false);
+  const [before, setBefore] = useState(() => { try { return !!localStorage.getItem(DONE_KEY); } catch { return false; } });
+  const reset = () => { setAge(''); setPlace(''); setReached(''); setSources([]); setBarriers([]); setInterests([]); setPlan(''); setWish(''); setDone(false); setBefore(true); window.scrollTo(0, 0); };
   useEffect(() => { document.title = x('Опрос: куда ходит молодёжь', 'Сауалнама: жастар қайда барады'); }, []);
   const [total, setTotal] = useState<number | null>(null);
-  useEffect(() => { if (done) rpc<{ total: number }>('get_survey_stats').then((s) => setTotal(s.total)).catch(() => {}); }, [done]);
+  const [devices, setDevices] = useState<number | null>(null);
+  useEffect(() => { if (done) rpc<{ total: number; devices: number }>('get_survey_stats').then((s) => { setTotal(s.total); setDevices(s.devices); }).catch(() => {}); }, [done]);
   const teamPhone = sessionId().startsWith('team-');
 
   const one = (opts: Opt[], v: string, set: (s: string) => void, name: string) => (
@@ -59,9 +64,10 @@ export function Survey() {
         p_session: sessionId(), p_lang: lang.value, p_age: age, p_place: place, p_reached: reached,
         p_sources: sources, p_barriers: barriers, p_interests: interests, p_plan: plan, p_wish: wish.trim() || null,
       });
-      try { localStorage.setItem(DONE_KEY, '1'); } catch { /* ок */ }
-      setDone(true);
-      if (!ok) say(x('С этого телефона ответ уже был сегодня', 'Бүгін осы телефоннан жауап болған'));
+      if (ok) {
+        try { localStorage.setItem(DONE_KEY, '1'); } catch { /* ок */ }
+        setDone(true);
+      } else say(x('Не принято: с этого телефона сегодня уже 3 ответа, или прошло меньше минуты с прошлого. Пусть следующий пройдёт со своего телефона.', 'Қабылданбады: бүгін осы телефоннан 3 жауап болды немесе алдыңғысынан бір минут өтпеді. Келесі адам өз телефонынан өтсін.'));
     } catch { say(x('Не отправилось. Проверь интернет и нажми ещё раз.', 'Жіберілмеді. Интернетті тексеріп, қайта бас.')); }
     setBusy(false);
   }
@@ -70,11 +76,12 @@ export function Survey() {
     return (
       <div class="page stack-lg fade">
         <h1>{x('Спасибо! Ответ записан', 'Рақмет! Жауап жазылды')}</h1>
-        {total !== null && <p class="card soft"><b class="big">{total}</b> {x('ответов в опросе сейчас', 'жауап қазір сауалнамада')}</p>}
+        {total !== null && <p class="card soft"><b class="big">{total}</b> {x('ответов в опросе сейчас', 'жауап қазір сауалнамада')}{devices !== null && <span class="small muted"> · {x(`с ${devices} телефонов`, `${devices} телефоннан`)}</span>}</p>}
         {teamPhone && <p class="small muted">{x('Этот телефон помечен как телефон команды (открывали ссылку с ?team=1): ответ сохранён, но в общие итоги не идёт, чтобы команда не накручивала цифры.', 'Бұл телефон команда телефоны деп белгіленген (?team=1 сілтемесі ашылған): жауап сақталды, бірақ команда сандарды көбейтпеуі үшін жалпы қорытындыға кірмейді.')}</p>}
         <p>{x('Перешли ссылку друзьям 12–24 лет из области: чем больше ответов, тем точнее мы поймём, что мешает.', 'Сілтемені облыстағы 12–24 жастағы достарыңа жібер: жауап көп болса, не кедергі екенін дәлірек түсінеміз.')}</p>
         <a class="btn primary block" href="#/start/0">{x('Теперь подбери, куда пойти тебе: 7 вопросов', 'Енді өзіңе қайда бару керегін таңда: 7 сұрақ')}</a>
         <a class="btn block" href={`https://wa.me/?text=${encodeURIComponent(x('Помоги школьникам с проектом: 8 вопросов, 2 минуты, анонимно ', 'Мектеп оқушыларының жобасына көмектес: 8 сұрақ, 2 минут, аноним ') + location.origin + '/app.html#/survey')}`} target="_blank" rel="noopener">{x('Переслать в WhatsApp', 'WhatsApp-қа жіберу')}</a>
+        <button class="btn ghost block" onClick={reset}>{x('Рядом друг? Пусть ответит на этом телефоне', 'Қасыңда досың бар ма? Осы телефоннан жауап берсін')}</button>
         <a class="link small" href="#/metrics">{x('Посмотреть общие итоги опроса', 'Сауалнаманың жалпы қорытындысы')}</a>
       </div>
     );
@@ -83,6 +90,7 @@ export function Survey() {
   return (
     <div class="page stack-lg fade">
       <section class="stack-sm">
+        {before && <div class="card soft small">{x('С этого телефона уже отвечали. Если сейчас отвечает другой человек, заполни заново: ответ засчитается (до 3 человек с одного телефона в день).', 'Бұл телефоннан жауап берілген. Қазір басқа адам жауап берсе, қайта толтыр: жауап саналады (бір телефоннан күніне 3 адамға дейін).')}</div>}
         <div class="label">{x('Опрос · 8 вопросов · 2 минуты · анонимно', 'Сауалнама · 8 сұрақ · 2 минут · аноним')}</div>
         <h1>{x('Куда ходит молодёжь Павлодарской области', 'Павлодар облысының жастары қайда барады')}</h1>
         <p class="muted">{x('Мы школьники, делаем проект на хакатоне YouthEra. Имя, телефон и школу не спрашиваем.', 'Біз мектеп оқушыларымыз, YouthEra хакатонында жоба жасап жатырмыз. Атыңды, телефоныңды, мектебіңді сұрамаймыз.')}</p>

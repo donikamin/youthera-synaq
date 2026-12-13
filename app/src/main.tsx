@@ -121,6 +121,21 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
 
+// Вкладка, открытая до нового деплоя, держит старый код. Когда человек возвращается во вкладку,
+// проверяем, не вышла ли новая сборка, и тихо перезагружаем (но не посреди анкеты, опроса или записи).
+if (import.meta.env.PROD) {
+  const mine = document.querySelector('script[type="module"][src*="/static/app-"]')?.getAttribute('src');
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || !mine) return;
+    const a = route.value.split('/')[1];
+    if (a === 'start' || a === 'survey' || a === 'book') return;
+    try {
+      const html = await (await fetch('/app.html', { cache: 'no-store' })).text();
+      if (html.includes('/static/app-') && !html.includes(mine)) location.reload();
+    } catch { /* без сети: остаёмся на текущей версии */ }
+  });
+}
+
 try {
   if (!sessionStorage.getItem('started')) { sessionStorage.setItem('started', '1'); logEvent('start'); }
 } catch { /* ок */ }
