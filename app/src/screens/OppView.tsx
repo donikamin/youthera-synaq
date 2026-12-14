@@ -50,6 +50,7 @@ export function OppView({ id }: { id: string }) {
     if (kind === 'instagram') navigator.clipboard?.writeText(msg).then(() => say(x('Текст скопирован: вставь его в Instagram', 'Мәтін көшірілді: Instagram-ға қой'))).catch(() => {});
   };
   // Мобильный номер (+7 7xx) почти всегда есть в WhatsApp: открываем чат сразу с организацией
+  const phone = org.contacts.find((c): c is Extract<Contact, { kind: 'phone' }> => c.kind === 'phone')?.tel ?? null;
   const waPhone = org.contacts.find((c): c is Extract<Contact, { kind: 'phone' }> => c.kind === 'phone' && /^\+77\d{9}$/.test(c.tel) && !/^\+771/.test(c.tel))?.tel ?? null;
   const copy = async () => {
     try { await navigator.clipboard.writeText(msg); say(x('Текст скопирован', 'Мәтін көшірілді')); }
@@ -189,6 +190,17 @@ export function OppView({ id }: { id: string }) {
           : waPhone
           ? x('WhatsApp откроет чат с номером организации, текст уже вставлен. Instagram откроет страницу организации: нажми «Сообщение» и вставь текст, мы его уже скопировали.', 'WhatsApp ұйым нөмірімен чатты ашады, мәтін дайын. Instagram ұйым парақшасын ашады: «Хабарлама» басып, мәтінді қой, біз оны көшірдік.')
           : x('WhatsApp и Telegram откроются с готовым текстом: выбери чат. Instagram откроет страницу организации: нажми «Сообщение» и вставь текст, мы его уже скопировали.', 'WhatsApp пен Telegram дайын мәтінмен ашылады: чатты таңда. Instagram ұйым парақшасын ашады: «Хабарлама» басып, мәтінді қой, біз оны көшірдік.')}</p>
+        {/* Из интервью №1 (docs/interviews.md): «писал, но не ответили». Говорим заранее, что делать дальше. */}
+        <div class="card soft stack-sm noreply">
+          <b>{x('Не ответили за 2 рабочих дня?', '2 жұмыс күнінде жауап бермеді ме?')}</b>
+          <p class="small">{x('Так бывает: сообщения в Instagram и WhatsApp теряются. Это не значит, что тебя не ждут.', 'Бұл болады: Instagram мен WhatsApp хабарламалары жоғалады. Бұл сені күтпейді деген сөз емес.')}</p>
+          <ol class="small list">
+            {phone ? <li>{x('Позвони в рабочее время: ', 'Жұмыс уақытында қоңырау шал: ')}<a class="link" href={`tel:${phone}`}>{phone}</a></li> : null}
+            <li>{x('Напиши ещё раз другим способом: если писал(а) в Instagram, теперь в WhatsApp, и наоборот.', 'Басқа жолмен тағы жаз: Instagram-ға жазсаң, енді WhatsApp-қа, және керісінше.')}</li>
+            <li>{x('Приходи сам(а) в часы работы по адресу выше, лучше с другом.', 'Жоғарыдағы мекенжайға жұмыс уақытында өзің бар, досыңмен барған жақсы.')}</li>
+            <li><a class="link" href="#/feed">{x('Посмотри похожие места в ленте', 'Лентадан ұқсас орындарды қара')}</a></li>
+          </ol>
+        </div>
       </section>
 
       {o.bookable && (
