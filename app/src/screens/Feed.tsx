@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { x, tr, lang } from '../i18n';
 import { profile, RANGES, markSeen, seenAt } from '../profile';
-import { oppById, orgById, typeById, type OppType } from '../data/opps';
+import { oppById, orgById, typeById, type OppType, type Opp } from '../data/opps';
+import { searchScore } from '../logic/search';
 import { placeById, nearestPlace, inRegion } from '../data/region';
 import { rankOpps, pickPlan } from '../logic/rank';
 import { slots, slotsLoaded, slotsOffline } from '../state';
@@ -36,10 +37,10 @@ export function Feed() {
 
   const needle = q.trim().toLowerCase();
   const searching = !!needle || type !== 'all';
-  const match = (o: { title: { ru: string; kk: string }; summary: { ru: string; kk: string }; org: string; type: OppType }) =>
-    (type === 'all' || o.type === type) &&
-    (!needle || `${o.title.ru} ${o.title.kk} ${o.summary.ru} ${o.summary.kk} ${orgById(o.org)?.name.ru ?? ''} ${orgById(o.org)?.name.kk ?? ''}`.toLowerCase().includes(needle));
-  const found = ranked.shown.filter((s) => match(s.opp));
+  const match = (o: Opp) => (type === 'all' || o.type === type) && (!needle || searchScore(o, needle) > 0);
+  // При поиске сначала то, что точнее совпало со словами, потом по баллам ленты
+  const found = ranked.shown.filter((s) => match(s.opp))
+    .sort((a, b) => (needle ? searchScore(b.opp, needle) - searchScore(a.opp, needle) : 0) || b.score - a.score);
   const foundHidden = ranked.hidden.filter((h) => match(h.opp));
   const count = (t: OppType) => ranked.shown.filter((s) => s.opp.type === t).length;
   const fresh = ranked.shown.filter((s) => isNew(s.opp)).length;
@@ -72,7 +73,7 @@ export function Feed() {
       <section class="stack-sm" id="finder">
         <h2>{x('Что ищешь?', 'Не іздейсің?')}</h2>
         <div class="kinds" role="group" aria-label={x('Тип', 'Түрі')}>
-          {ORDER.map((t) => {
+          {ORDER.filter((t) => count(t) > 0 || type === t).map((t) => {
             const n = count(t);
             return (
               <button class={n ? 'kind' : 'kind zero'} aria-pressed={type === t} onClick={() => pick(t)}>
@@ -83,7 +84,7 @@ export function Feed() {
             );
           })}
         </div>
-        <input type="search" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder={x('Поиск: бокс, колледж, ИИ, волонтёр…', 'Іздеу: бокс, колледж, ЖИ, ерікті…')} aria-label={x('Поиск', 'Іздеу')} />
+        <input type="search" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder={x('Поиск: тегін, бокс, Экибастуз, ИИ, лето…', 'Іздеу: тегін, бокс, Екібастұз, ЖИ, жаз…')} aria-label={x('Поиск', 'Іздеу')} />
       </section>
 
       {searching ? (

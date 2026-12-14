@@ -6,7 +6,6 @@ import {
 } from '../profile';
 import { PLACES, nearestPlace, type PlaceKind } from '../data/region';
 import { useMyLocation } from '../geo';
-import { GoogleButton } from '../ui-auth';
 import { go } from '../state';
 import { logEvent } from '../api';
 import { interestsFromText } from '../logic/rank';
@@ -229,11 +228,6 @@ export function Onboarding({ step: stepRaw }: { step?: string }) {
                   <b>{tr(pl.name)}</b>
                 </button>
               ))}
-            </div>
-            <div class="card soft stack-sm" style={{ marginTop: '20px' }}>
-              <b>{x('Сохранить подбор на других устройствах?', 'Таңдауды басқа құрылғыларда сақтау керек пе?')}</b>
-              <span class="small muted">{x('Необязательно. Без входа всё работает и хранится в этом телефоне.', 'Міндетті емес. Кірмесең де бәрі жұмыс істейді, осы телефонда сақталады.')}</span>
-              <GoogleButton />
             </div>
           </>
         )}

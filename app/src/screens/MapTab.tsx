@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { x, tr } from '../i18n';
-import { ORGS, OPPS } from '../data/opps';
+import { ORGS, OPPS, typeById } from '../data/opps';
 import { PLACES, distanceKm } from '../data/region';
 import { profile } from '../profile';
 import { homePoint } from '../logic/rank';
@@ -20,7 +20,7 @@ export function MapTab() {
     .sort((a, b) => (a.km ?? 1e6) - (b.km ?? 1e6)), [area, p.geo, p.place]);
   const pins = orgs.filter(({ o }) => !o.everywhere).map(({ o, n }) => {
     const first = OPPS.find((q) => q.org === o.id);
-    return { lat: o.lat, lon: o.lon, label: `${tr(o.name)}${n > 1 ? ` (${n})` : ''}`, href: first ? `#/o/${first.id}` : undefined };
+    return { lat: o.lat, lon: o.lon, label: tr(o.name), sub: first ? `${tr(first.title)}${n > 1 ? x(` и ещё ${n - 1}`, ` және тағы ${n - 1}`) : ''}` : undefined, icon: first ? typeById(first.type).icon : '📍', href: first ? `#/o/${first.id}` : undefined };
   });
   const areas = PLACES.filter((pl) => ORGS.some((o) => o.place === pl.id));
 
@@ -33,7 +33,7 @@ export function MapTab() {
           {areas.map((pl) => <option value={pl.id}>{tr(pl.name)}</option>)}
         </select>
       </section>
-      <div class="mapbox tall"><LeafMap pins={pins} me={p.geo} height={380} /></div>
+      <div class="mapbox tall"><LeafMap pins={pins} me={p.geo} height={440} /></div>
       {!p.geo && (
         <div class="card soft row">
           <span class="small" style={{ flex: 1 }}>{x('Покажи, где ты, и увидишь километры до мест. Точка остаётся в телефоне.', 'Қайда екеніңді көрсетсең, километр шығады. Нүкте телефонда қалады.')}</span>

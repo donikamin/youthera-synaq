@@ -1,3 +1,4 @@
+import './account';
 import { render } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { effect } from '@preact/signals';
@@ -46,7 +47,7 @@ const TABS = [
   ['/feed', '◎', 'Лента', 'Лента'],
   ['/map', '⌖', 'Карта', 'Карта'],
   ['/money', '₸', 'Деньги', 'Ақша'],
-  ['/me', '☺', 'Я', 'Мен'],
+  ['/me', '☺', 'Аккаунт', 'Аккаунт'],
 ] as const;
 
 function App() {
@@ -73,6 +74,7 @@ function App() {
         <div class="top-in">
           <a class="brand" href="#/"><span class="mark" aria-hidden="true">М</span>Мүмкіндік</a>
           <span class="sp" />
+          {profile.value.name && <a class="avatar" href="#/me" aria-label={x('Мой аккаунт', 'Менің аккаунтым')}>{profile.value.name.slice(0, 1).toUpperCase()}</a>}
           <div class="langsw" role="group" aria-label="Тіл / Язык">
             <button aria-pressed={lang.value === 'kk'} onClick={() => setLang('kk')}>ҚАЗ</button>
             <button aria-pressed={lang.value === 'ru'} onClick={() => setLang('ru')}>РУС</button>

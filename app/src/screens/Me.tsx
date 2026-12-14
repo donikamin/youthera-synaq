@@ -11,7 +11,7 @@ import {
 } from '../api';
 import { OppCard } from '../ui';
 import { go, say } from '../state';
-import { GoogleButton } from '../ui-auth';
+import { acct, register, logout, deleteAccount } from '../account';
 import { useMyLocation, forgetLocation } from '../geo';
 
 const STATUS: Record<string, [string, string]> = {
@@ -36,7 +36,7 @@ export function Me() {
   return (
     <div class="page stack-lg fade">
       <section class="stack">
-        <h1>{x('Я', 'Мен')}</h1>
+        <h1>{x('Мой аккаунт', 'Менің аккаунтым')}</h1>
         {p.done ? (
           <div class="card stack-sm">
             <div class="row"><b>{p.name || x('Без имени', 'Атсыз')}</b><span class="sp" /><a class="link small" href="#/start/0">{x('Изменить', 'Өзгерту')}</a></div>
@@ -53,14 +53,40 @@ export function Me() {
         )}
       </section>
 
-      <section class="card soft stack-sm">
-        <b>{x('Аккаунт', 'Аккаунт')}</b>
-        <span class="small muted">{x('Вход нужен только чтобы подбор не потерялся при смене телефона. Точка геолокации на сервер не уходит.', 'Кіру тек телефон ауысқанда таңдау жоғалмауы үшін керек. Геолокация нүктесі серверге жіберілмейді.')}</span>
-        <GoogleButton />
+      <section class="card acct stack">
+        <div class="row">
+          <span class="avatar big" aria-hidden="true">{(p.name || '?').slice(0, 1).toUpperCase()}</span>
+          <span class="stack-sm" style={{ flex: 1, gap: '2px' }}>
+            <b style={{ fontSize: '18px' }}>{p.name || x('Без имени', 'Атсыз')}</b>
+            <span class="small muted">{acct.value ? x('Аккаунт создан', 'Аккаунт ашылды') : x('Аккаунта пока нет', 'Аккаунт әлі жоқ')}</span>
+          </span>
+        </div>
+        {acct.value ? (
+          <>
+            <div class="codebox">
+              <span class="label">{x('Твой код входа', 'Кіру кодың')}</span>
+              <b class="code">{acct.value}</b>
+              <button class="btn sm dark" onClick={() => navigator.clipboard?.writeText(acct.value).then(() => say(x('Код скопирован', 'Код көшірілді')))}>📋 {x('Скопировать', 'Көшіру')}</button>
+            </div>
+            <span class="small muted">{x('Запиши или сфотографируй код. С ним войдёшь с любого телефона: вернутся профиль и сохранённое. Почту и телефон мы не храним.', 'Кодты жазып ал не суретке түсір. Онымен кез келген телефоннан кіресің: профиль мен сақталғандар қайтады. Пошта мен телефонды сақтамаймыз.')}</span>
+            <div class="row wrap">
+              <button class="btn sm ghost" onClick={() => { logout(); say(x('Вышли из аккаунта', 'Аккаунттан шықтың')); }}>{x('Выйти', 'Шығу')}</button>
+              <button class="btn sm ghost" onClick={async () => { if (confirm(x('Удалить аккаунт с сервера? Код перестанет работать.', 'Аккаунтты серверден өшіру керек пе? Код жұмыс істемей қалады.'))) { await deleteAccount(); say(x('Аккаунт удалён', 'Аккаунт өшірілді')); } }}>{x('Удалить аккаунт', 'Аккаунтты өшіру')}</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <span class="small muted">{x('Создай аккаунт: получишь код и сможешь войти с другого телефона. Нужны только имя и ответы на вопросы.', 'Аккаунт аш: код аласың және басқа телефоннан кіре аласың. Тек атың мен жауаптарың керек.')}</span>
+            <div class="row wrap">
+              <button class="btn primary" onClick={async () => { const c = await register(); say(c ? x('Аккаунт создан', 'Аккаунт ашылды') : x('Нет связи, попробуй позже', 'Байланыс жоқ, кейінірек көр')); }}>{x('Создать аккаунт', 'Аккаунт ашу')}</button>
+              <a class="btn ghost" href="#/">{x('Войти по коду', 'Кодпен кіру')}</a>
+            </div>
+          </>
+        )}
         <div class="row wrap">
           {p.geo
-            ? <button class="btn sm" onClick={forgetLocation}>📍 {x('Убрать мою точку', 'Нүктемді өшіру')}</button>
-            : <button class="btn sm" onClick={() => useMyLocation()}>📍 {x('Считать расстояния от меня', 'Қашықтықты менен есептеу')}</button>}
+            ? <button class="btn sm ghost" onClick={forgetLocation}>📍 {x('Убрать мою точку', 'Нүктемді өшіру')}</button>
+            : <button class="btn sm ghost" onClick={() => useMyLocation()}>📍 {x('Считать расстояния от меня', 'Қашықтықты менен есептеу')}</button>}
         </div>
       </section>
 

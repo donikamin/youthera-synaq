@@ -11,7 +11,7 @@ import { logEvent } from '../api';
 
 export function Money() {
   const p = profile.value;
-  const [exp, setExp] = useState<Experience | null>(p.done ? p.experience : null);
+  const [exp, setExp] = useState<Experience | null>(p.experience || 'none');
   const [withParents, setWithParents] = useState(true);
   const [cities, setCities] = useState<string[]>(['pavlodar', 'astana', 'novosibirsk', 'omsk']);
   const [wageId, setWageId] = useState<'mzp' | 'median'>('mzp');
@@ -53,13 +53,40 @@ export function Money() {
         <p class="muted">{x('Берём зарплату новичка, вычитаем налоги, жильё, еду и проезд. Внизу карточки видно, сколько остаётся в месяц. Минус значит, что без помощи родных не хватит.', 'Жаңадан бастаушының жалақысынан салықты, тұрғын үйді, тамақ пен жолды шегереміз. Карточканың төменгі жолы айына қанша қалатынын көрсетеді. Минус болса, туыстардың көмегінсіз жетпейді.')}</p>
       </section>
 
-      <section class="card stack">
-        <label class="field">
-          <span class="label">{x('Сравнить Павлодар с городом', 'Павлодарды қаламен салыстыру')}</span>
-          <select value={other} onChange={(e) => setOther((e.target as HTMLSelectElement).value)}>
-            {CITIES.filter((c) => !c.abroad && !c.home).sort((a, b) => tr(a.name).localeCompare(tr(b.name))).map((c) => <option value={c.id}>{tr(c.name)}</option>)}
-          </select>
-        </label>
+      {(() => {
+        const gross = START_WAGES.find((w) => w.id === wageId)!.gross;
+        const homeC = CITIES.find((c) => c.home)!;
+        const otherC = CITIES.find((c) => c.id === other)!;
+        const bh = budget({ gross, city: homeC, withParents, share, trips, fare });
+        const bo = budget({ gross, city: otherC, withParents, share, trips, fare });
+        const sum = (v: number) => `${v < 0 ? '−' : '+'}${fmtTenge(Math.abs(v))}`;
+        const diff = bh.left - bo.left;
+        return (
+          <section class="vs">
+            <div class="vs-head">
+              <select class="vs-sel" value={other} onChange={(e) => setOther((e.target as HTMLSelectElement).value)} aria-label={x('С каким городом сравнить', 'Қай қаламен салыстыру')}>
+                {CITIES.filter((c) => !c.abroad && !c.home).sort((a, b) => tr(a.name).localeCompare(tr(b.name))).map((c) => <option value={c.id}>{x('Павлодар или', 'Павлодар әлде')} {tr(c.name)}</option>)}
+              </select>
+            </div>
+            <div class="vs-grid">
+              {[[homeC, bh], [otherC, bo]].map(([c, b]: any) => (
+                <div class={`vs-col ${b.left < 0 ? 'neg' : 'pos'}`}>
+                  <span class="vs-city">{tr(c.name)}</span>
+                  <span class="vs-sum">{sum(b.left)}</span>
+                  <span class="small">{b.left < 0 ? x('не хватает в месяц', 'айына жетпейді') : x('остаётся в месяц', 'айына қалады')}</span>
+                </div>
+              ))}
+            </div>
+            <p class="vs-say">{diff > 0
+              ? x(`На первой зарплате ${fmtTenge(gross)} в Павлодаре у тебя будет на ${fmtTenge(diff)} в месяц больше, чем в городе ${tr(otherC.name)}.`, `Алғашқы ${fmtTenge(gross)} жалақымен Павлодарда ${tr(otherC.name)} қаласынан айына ${fmtTenge(diff)} көп болады.`)
+              : x(`В городе ${tr(otherC.name)} останется на ${fmtTenge(-diff)} в месяц больше, чем в Павлодаре.`, `${tr(otherC.name)} қаласында Павлодардан айына ${fmtTenge(-diff)} көп қалады.`)}
+              {bo.left < 0 && x(' Там без помощи родных первое время не прожить.', ' Онда алғашқы кезде туыстардың көмегінсіз күн көру қиын.')}</p>
+          </section>
+        );
+      })()}
+
+      <details class="card stack">
+        <summary class="sumrow">{x('Как посчитали и что поменять', 'Қалай есептедік және нені өзгертуге болады')}</summary>
         <div class="seg" role="group" aria-label={x('Зарплата', 'Жалақы')}>
           {START_WAGES.map((w) => (
             <button aria-pressed={wageId === w.id} onClick={() => setWageId(w.id)}>
@@ -103,14 +130,11 @@ export function Money() {
         </label>
         <p class="small muted">{x(`Как считали: на руки = зарплата − 10% пенсионный взнос − 2% медстрахование − 10% налога с суммы выше ${fmtTenge(30 * 4325)}. Еда = прожиточный минимум ${fmtTenge(PM_2026)}: это нижняя граница, в жизни обычно больше. Аренда однокомнатной: медиана объявлений Krisha.kz на 25 ноября. Зарплата по городу: средняя по его области. Проезд: наша оценка, 2 поездки в день по будням.`,
           `Қалай есептедік: қолға = жалақы − 10% зейнетақы жарнасы − 2% медициналық сақтандыру − ${fmtTenge(30 * 4325)}-ден асқан сомадан 10% салық. Тамақ = ең төмен күнкөріс ${fmtTenge(PM_2026)}: бұл төменгі шек, өмірде әдетте көбірек. Бір бөлмелі пәтер жалдау: Krisha.kz хабарландыруларының 25 қарашадағы медианасы. Қала жалақысы: облысы бойынша орташа. Жол: біздің бағалау, жұмыс күндері күніне 2 сапар.`)}</p>
-      </section>
+      </details>
 
-      <section class="stack-sm">
-        <h2>{x('А если смотреть на средние зарплаты', 'Ал орташа жалақыға қарасақ')}</h2>
-        <p class="small muted">{x('Средняя по региону: в ней и опытные, и начальники, поэтому она выше того, что получит новичок.', 'Өңір бойынша орташа: оған тәжірибелілер де, басшылар да кіреді, сондықтан жаңадан бастаушы алатыннан жоғары.')}</p>
-      </section>
 
-      <section class="card stack">
+      <details class="card stack">
+        <summary class="sumrow">{x('Средние зарплаты: Казахстан и Россия', 'Орташа жалақы: Қазақстан және Ресей')}</summary>
         {[false, true].map((abroad) => (
           <div class="stack-sm">
             <span class="label">{abroad ? x('Россия: куда уезжают учиться', 'Ресей: оқуға кететін жер') : x('Казахстан', 'Қазақстан')}</span>
@@ -153,7 +177,7 @@ export function Money() {
                   `«${best.city.name.kk}» қаласында айына ${fmtTenge(best.leftNet - home.leftNet)} көп қалады. Бұл үйге жол, тамақ және үйде туыстардың көмегін өтей ме, тексер.`)}
           </p>
         )}
-      </section>
+      </details>
 
       <section class="card accent stack-sm">
         <h2>{x('Честно про тебя', 'Сен туралы адал')}</h2>

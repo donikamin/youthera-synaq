@@ -228,3 +228,17 @@ describe('предложение возможности от организац�
     expect(issues).toEqual(expect.arrayContaining(['min_age_low', 'max_below_min', 'summary_short', 'no_source']));
   });
 });
+
+import { searchScore } from './search';
+describe('поиск', () => {
+  const hits = (q: string) => OPPS.filter((o) => searchScore(o, q) > 0).length;
+  it('находит по-казахски и с опечаткой', () => {
+    expect(hits('тегін')).toBeGreaterThan(5);
+    expect(hits('теган')).toBeGreaterThan(5);
+  });
+  it('находит хакатон и город', () => {
+    expect(hits('хакатон')).toBeGreaterThan(0);
+    expect(hits('экибастуз')).toBeGreaterThan(0);
+  });
+  it('не находит бессмыслицу', () => { expect(hits('жжжжжж')).toBe(0); });
+});

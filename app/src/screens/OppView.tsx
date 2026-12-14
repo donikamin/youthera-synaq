@@ -18,7 +18,8 @@ const APP_URL = 'https://mumkindik-pavlodar.vercel.app';
 export function OppView({ id }: { id: string }) {
   const o = oppById(id);
   // Сначала «Айналаны көру»: как место выглядит с улицы. Карта вторая и без рекламы.
-  const [view, setView] = useState<'map' | 'pano'>('pano');
+  const [view, setView] = useState<'map' | 'pano' | 'sat'>('pano');
+  const [panoReady, setPanoReady] = useState(false);
   const [msg, setMsg] = useState('');
   const [reviews, setReviews] = useState<Review[] | null>(null);
 
@@ -77,6 +78,11 @@ export function OppView({ id }: { id: string }) {
       <a class="link small" href="#/feed">← {x('Лента', 'Лента')}</a>
 
       <section class="hero-o stack">
+        <div class={`cover c-${o.type}`} aria-hidden="true">
+          <span class="cover-ic">{t.icon}</span>
+          <span class="cover-org">{tr(org.name)}</span>
+          <span class="cover-place">📍 {place ? tr(place.name) : tr(org.address)}</span>
+        </div>
         <div class="row wrap">
           <span class="chip">{t.icon} {tr(t.name)}</span>
           {s.reasons.filter((r) => r.k === 'interest' || r.k === 'goal').slice(0, 2).map((r) => <span class="chip green">{reasonText(r)}</span>)}
@@ -117,14 +123,22 @@ export function OppView({ id }: { id: string }) {
         <h2>{x('Как выглядит место', 'Қалай көрінеді')}</h2>
         <div class="seg" role="group" aria-label={x('Панорама и карта', 'Панорама және карта')}>
           <button aria-pressed={view === 'pano'} onClick={() => { setView('pano'); logEvent('panorama_opened', o.id); }}>👀 {x('Айналаны көру', 'Айналаны көру')}</button>
+          <button aria-pressed={view === 'sat'} onClick={() => { setView('sat'); logEvent('map_opened', o.id); }}>🛰 {x('Сверху', 'Жоғарыдан')}</button>
           <button aria-pressed={view === 'map'} onClick={() => { setView('map'); logEvent('map_opened', o.id); }}>🗺 {x('Карта', 'Карта')}</button>
         </div>
         <div class="mapbox">
-          {view === 'pano'
-            ? <iframe title={x('Панорама улицы', 'Көше панорамасы')} src={yandexPanorama(org.lat, org.lon)} allowFullScreen referrerpolicy="no-referrer-when-downgrade" />
-            : <LeafMap pins={[{ lat: org.lat, lon: org.lon, label: tr(org.name) }]} me={p.geo} zoom={16} />}
+          {view === 'pano' && (
+            <>
+              <iframe title={x('Панорама улицы', 'Көше панорамасы')} src={yandexPanorama(org.lat, org.lon)} allowFullScreen referrerpolicy="no-referrer-when-downgrade" onLoad={() => setTimeout(() => setPanoReady(true), 2500)} />
+              {!panoReady && <div class="pano-wait"><span class="spin" aria-hidden="true" />{x('Загружаем панораму улицы… обычно 5–10 секунд', 'Көше панорамасы жүктелуде… әдетте 5–10 секунд')}</div>}
+            </>
+          )}
+          {view === 'sat' && <LeafMap sat pins={[{ lat: org.lat, lon: org.lon, label: tr(org.name), sub: tr(org.address), icon: typeById(o.type).icon }]} zoom={18} height={300} />}
+          {view === 'map' && <LeafMap pins={[{ lat: org.lat, lon: org.lon, label: tr(org.name), sub: tr(org.address), icon: typeById(o.type).icon }]} me={p.geo} zoom={16} height={320} />}
         </div>
-        {view === 'pano' && <p class="small muted">{x('Тяни картинку пальцем, чтобы осмотреться; стрелки ведут по улице. Так заранее видно, какой дом искать.', 'Айналаны көру үшін суретті саусақпен тарт; көрсеткілер көшемен апарады. Қай үйді іздеу керегі алдын ала көрінеді.')}</p>}
+        {view === 'pano' && <p class="small muted">{x('Тяни картинку пальцем, чтобы осмотреться; стрелки ведут по улице. Не грузится? ', 'Айналаны көру үшін суретті саусақпен тарт; көрсеткілер көшемен апарады. Жүктелмей ме? ')}
+          <a class="link" href={`https://yandex.kz/maps/?l=stv%2Csta&ll=${org.lon}%2C${org.lat}&z=17&panorama%5Bpoint%5D=${org.lon}%2C${org.lat}`} target="_blank" rel="noopener">{x('Открыть в Яндекс Картах', 'Яндекс Картада ашу')}</a></p>}
+        {view === 'sat' && <p class="small muted">{x('Снимок со спутника: видно здание, двор и вход с улицы.', 'Жер серігінен түсірілген сурет: ғимарат, аула және кіреберіс көрінеді.')}</p>}
         <a class="link small" href={twoGisRoute(org.lat, org.lon)} target="_blank" rel="noopener" onClick={() => contact('2gis')}>{x('Построить маршрут в 2ГИС', '2ГИС-те бағыт құру')}</a>
       </section>
 

@@ -5,13 +5,13 @@ import { x } from './i18n';
 // Виджет Яндекса показывал рекламные баннеры (еда, «купить»), поэтому его убрали.
 // Библиотека грузится отдельным файлом только там, где есть карта: в основной сборке её нет.
 
-export type Pin = { lat: number; lon: number; label: string; href?: string };
+export type Pin = { lat: number; lon: number; label: string; href?: string; icon?: string; sub?: string };
 
-export function LeafMap({ pins, me, zoom = 15, height = 280 }: { pins: Pin[]; me?: { lat: number; lon: number } | null; zoom?: number; height?: number }) {
+export function LeafMap({ pins, me, zoom = 15, height = 280, sat = false }: { pins: Pin[]; me?: { lat: number; lon: number } | null; zoom?: number; height?: number; sat?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const [tryN, setTryN] = useState(0);
-  const key = JSON.stringify([pins.map((p) => [p.lat, p.lon]), me, zoom, tryN]);
+  const key = JSON.stringify([pins.map((p) => [p.lat, p.lon]), me, zoom, tryN, sat]);
 
   useEffect(() => {
     let map: any = null;
@@ -23,18 +23,33 @@ export function LeafMap({ pins, me, zoom = 15, height = 280 }: { pins: Pin[]; me
     Promise.all([lib(3), import('leaflet/dist/leaflet.css').catch(() => null)]).then(([mod]) => {
       if (off || !box.current) return;
       const L = (mod as any).default ?? mod;
-      map = L.map(box.current, { zoomControl: true, attributionControl: true, scrollWheelZoom: false, tap: true });
-      map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
-      // Политика OSM просит Referer: сайт отдаёт no-referrer, поэтому для плиток включаем его явно.
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin',
-        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+      map = L.map(box.current, { zoomControl: true, attributionControl: true, scrollWheelZoom: true, touchZoom: true, doubleClickZoom: true, tap: true });
+      map.attributionControl.setPrefix('');
+      // Основная подложка — 2ГИС: подробная, с названиями улиц на русском, её все знают в Казахстане.
+      // Если плитки 2ГИС не грузятся, сами переключаемся на OpenStreetMap.
+      // Вид сверху: спутниковый снимок Esri, сразу видно здание и двор.
+      if (sat) L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19, attribution: 'Снимок © Esri, Maxar',
       }).addTo(map);
+      const gis = sat ? null as any : L.tileLayer('https://tile{s}.maps.2gis.com/tiles?x={x}&y={y}&z={z}&v=1', {
+        subdomains: '0123', maxZoom: 18, attribution: '© <a href="https://2gis.kz" target="_blank" rel="noopener">2ГИС</a>',
+      });
+      if (gis) gis.addTo(map);
+      let errs = 0;
+      gis?.on('tileerror', () => {
+        if (++errs !== 4) return;
+        map.removeLayer(gis);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin',
+          attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+        }).addTo(map);
+      });
       const pts: [number, number][] = [];
       for (const p of pins) {
-        const m = L.circleMarker([p.lat, p.lon], { radius: 9, color: '#ffffff', weight: 2, fillColor: '#1d5e46', fillOpacity: 1 }).addTo(map);
-        const esc = p.label.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as any)[c]);
-        m.bindPopup(p.href ? `<a href="${p.href}">${esc}</a>` : esc);
+        const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as any)[c]);
+        const icon = L.divIcon({ className: 'pin', html: `<span><i>${p.icon ?? '•'}</i></span>`, iconSize: [34, 42], iconAnchor: [17, 40], popupAnchor: [0, -36] });
+        const m = L.marker([p.lat, p.lon], { icon, title: p.label }).addTo(map);
+        m.bindPopup(`<b>${esc(p.label)}</b>${p.sub ? `<br><span>${esc(p.sub)}</span>` : ''}${p.href ? `<br><a class="pop-go" href="${p.href}">${x('Открыть', 'Ашу')} →</a>` : ''}`);
         pts.push([p.lat, p.lon]);
       }
       if (me) {

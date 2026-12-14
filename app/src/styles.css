@@ -342,3 +342,63 @@ a.tl-body:hover b { text-decoration: underline; }
 .opp .score { background: var(--accent-soft); padding: 2px 8px; border-radius: 999px; }
 .hello { position: relative; overflow: hidden; }
 .hello::after { content: ''; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(circle, rgba(126, 200, 160, .28), transparent 70%); pointer-events: none; }
+/* Аккаунт */
+.avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 15px; text-decoration: none; flex: none; }
+.avatar.big { width: 52px; height: 52px; font-size: 22px; }
+.codebox { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 12px 14px; border-radius: var(--r-md); background: var(--accent-soft); }
+.codebox .label { grid-column: 1 / -1; }
+.codebox .code { font-size: 22px; letter-spacing: .08em; white-space: nowrap; font-family: ui-monospace, Consolas, monospace; font-weight: 700; }
+/* Метки на карте: капля с иконкой типа */
+.pin { background: none; border: 0; }
+.pin span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--accent); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+.pin span::before { content: none; }
+.pin span { font-size: 16px; }
+.pin i { transform: rotate(45deg); font-style: normal; line-height: 1; }
+.leaflet-popup-content { font: 14px/1.4 'Onest', system-ui, sans-serif; margin: 10px 12px; }
+.leaflet-popup-content .pop-go { display: inline-block; margin-top: 6px; color: var(--accent); font-weight: 600; }
+.leaflet-touch .leaflet-bar a { width: 40px; height: 40px; line-height: 40px; font-size: 22px; }
+/* Обложка карточки: цвет и знак по типу, название организации крупно */
+.cover { position: relative; height: 132px; margin: -20px -20px 4px; border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 16px 18px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; color: #fff; overflow: hidden; background: linear-gradient(135deg, #1d5e46, #0f2a21); }
+.cover::before { content: ''; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.14) 1.2px, transparent 1.2px); background-size: 14px 14px; }
+.cover-ic { position: absolute; right: 14px; top: 10px; font-size: 64px; line-height: 1; filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); }
+.cover-org { position: relative; font-weight: 700; font-size: 17px; line-height: 1.2; max-width: 74%; }
+.cover-place { position: relative; font-size: 13px; opacity: .85; }
+.c-event { background: linear-gradient(135deg, #3b2b8f, #17123d); }
+.c-course { background: linear-gradient(135deg, #1d5e46, #0f2a21); }
+.c-excursion { background: linear-gradient(135deg, #8a4b12, #3d1f06); }
+.c-trial, .c-internship { background: linear-gradient(135deg, #1f5f8b, #0c2a40); }
+.c-volunteer { background: linear-gradient(135deg, #a2394a, #431520); }
+.c-job { background: linear-gradient(135deg, #2f3b45, #11171c); }
+.c-admission { background: linear-gradient(135deg, #2c6e6a, #0e2d2b); }
+.c-tour { background: linear-gradient(135deg, #5b7a2b, #24320f); }
+/* Панорама грузится: показываем, что идёт загрузка */
+.mapbox { min-height: 280px; }
+.pano-wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 20px; text-align: center; font-size: 14px; color: var(--muted); background: var(--alt); }
+.spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Чёткий вид: меньше скруглений, тоньше тени, ровные плашки вместо «таблеток» */
+:root { --r-lg: 10px; --r-md: 8px; --r-sm: 6px; --shadow: 0 1px 2px rgba(15, 26, 23, .06); }
+.btn { border-radius: 8px; }
+.chip { border-radius: 6px; }
+.pill, .seg, .kind { border-radius: 8px; }
+.seg button { border-radius: 6px; }
+.langsw { border-radius: 8px; }
+.card.best { border-width: 1.5px; }
+.hello { border-radius: 10px; }
+.choice { border-radius: 10px; }
+.tile { border-radius: 8px; }
+/* Деньги: главный ответ одним взглядом */
+.vs { display: grid; gap: 10px; }
+.vs-sel { font-weight: 600; font-size: 17px; }
+.vs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vs-col { display: grid; gap: 2px; padding: 14px; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--surface); }
+.vs-col.pos { background: var(--accent-soft); border-color: transparent; }
+.vs-col.neg { background: var(--bad-soft); border-color: transparent; }
+.vs-city { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.vs-sum { font-size: 26px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.vs-col.pos .vs-sum { color: var(--accent); } .vs-col.neg .vs-sum { color: var(--bad); }
+.vs-say { font-size: 16px; line-height: 1.45; }
+details.card > summary.sumrow { cursor: pointer; font-weight: 600; min-height: 32px; display: flex; align-items: center; list-style: none; }
+details.card > summary.sumrow::after { content: '▾'; margin-left: auto; color: var(--muted); }
+details.card[open] > summary.sumrow { margin-bottom: 12px; }
