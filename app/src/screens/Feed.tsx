@@ -66,13 +66,13 @@ export function Feed() {
         <div class="card soft row">
           <span style={{ fontSize: '24px' }} aria-hidden="true">📍</span>
           <span class="stack-sm" style={{ flex: 1 }}>
-            <span class="small">{x(`Расстояния сейчас примерные: от центра места «${place ? tr(place.name) : '—'}». Хочешь точнее?`, `Қашықтық қазір шамамен: «${place ? tr(place.name) : '—'}» орталығынан. Дәлірек керек пе?`)}</span>
+            <span class="small">{x('Расстояния не показываем: мы не знаем, где ты. Хочешь видеть, что ближе к тебе?', 'Қашықтықты көрсетпейміз: сенің қайда екеніңді білмейміз. Саған жақынын көргің келе ме?')}</span>
             <span class="small muted">{x('Точка остаётся только в твоём телефоне и никуда не отправляется.', 'Нүкте тек телефоныңда қалады, ешқайда жіберілмейді.')}</span>
           </span>
-          <button class="btn sm dark" onClick={() => useMyLocation()}>{x('Точнее', 'Дәлірек')}</button>
+          <button class="btn sm dark" onClick={() => useMyLocation()}>{x('Показать', 'Көрсету')}</button>
         </div>
       ) : (
-        <p class="small muted">{x('Расстояния считаем от твоей точки (она только в телефоне). ', 'Қашықтықты сенің нүктеңнен есептейміз (ол тек телефонда). ')}<button class="link small" onClick={forgetLocation}>{x('Убрать точку', 'Нүктені өшіру')}</button></p>
+        <p class="small muted">{x('Расстояния по прямой от твоей точки (она только в телефоне). ', 'Қашықтық сенің нүктеңнен түзу сызықпен (ол тек телефонда). ')}<button class="link small" onClick={forgetLocation}>{x('Убрать точку', 'Нүктені өшіру')}</button></p>
       )}
 
       {best && bOrg && (
@@ -84,7 +84,7 @@ export function Feed() {
             <p class="small">{tr(bOrg.name)}</p>
             <div class="best-facts">
               <span>🗓 <b>{dateLabel(best.opp) ?? tr(best.opp.when)}</b></span>
-              <span>📍 {tr(bOrg.address)}{best.km !== null ? ` · ${distLine(best.km, best.exact, p)}` : ''}</span>
+              <span>📍 {tr(bOrg.address)}{best.km !== null && best.exact ? ` · ${distLine(best.km, true)}` : ''}</span>
               <span>₸ {best.opp.money ? tr(best.opp.money) : tr(best.opp.cost)}</span>
             </div>
             <p class="why-line">{whyText(best, p)}</p>

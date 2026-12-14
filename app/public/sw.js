@@ -3,7 +3,7 @@
 //  - статика (/static/*, /assets/*, иконки, шрифты): из кэша, иначе сеть и в кэш;
 //  - запросы к Supabase не кэшируем: свежесть заявок важнее, офлайн-копию дат держит само приложение;
 //  - карты Яндекса и посты Instagram не кэшируем: это чужие виджеты.
-const CACHE = 'mumkindik-v2';
+const CACHE = 'mumkindik-v3';
 const SHELL = ['/app.html', '/manifest.webmanifest', '/icon.svg'];
 const FONTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 

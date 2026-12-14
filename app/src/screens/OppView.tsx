@@ -5,7 +5,8 @@ import { placeById } from '../data/region';
 import { profile, saved, toggleSaved, ageMin } from '../profile';
 import { slotsFor, slotsLoaded, say } from '../state';
 import { getReviews, logEvent, type Review } from '../api';
-import { buildMessage, igDirect, waShare, tgShare, mailto, yandexMap, yandexPanorama, twoGisRoute } from '../logic/template';
+import { buildMessage, igDirect, waShare, tgShare, mailto, yandexPanorama, twoGisRoute } from '../logic/template';
+import { LeafMap } from '../LeafMap';
 import { scoreOpp } from '../logic/rank';
 import { eligible } from '../logic/safety';
 import { fmtDateTime } from '../logic/format';
@@ -16,9 +17,8 @@ const APP_URL = 'https://mumkindik-pavlodar.vercel.app';
 
 export function OppView({ id }: { id: string }) {
   const o = oppById(id);
-  const saveData = typeof navigator !== 'undefined' && !!(navigator as any).connection?.saveData;
-  const [view, setView] = useState<'none' | 'map' | 'pano'>(saveData ? 'none' : 'map');
-  const [postOn, setPostOn] = useState(!saveData);
+  // Сначала «Айналаны көру»: как место выглядит с улицы. Карта вторая и без рекламы.
+  const [view, setView] = useState<'map' | 'pano'>('pano');
   const [msg, setMsg] = useState('');
   const [reviews, setReviews] = useState<Review[] | null>(null);
 
@@ -28,7 +28,7 @@ export function OppView({ id }: { id: string }) {
     setMsg(buildMessage(o, profile.value, lang.value));
     getReviews(o.id).then(setReviews);
   }, [id, lang.value]);
-  useEffect(() => { setView(saveData ? 'none' : 'map'); }, [id]);
+  useEffect(() => { setView('pano'); }, [id]);
 
   if (!o) return <div class="page"><p>{x('Не нашли такую возможность.', 'Мұндай мүмкіндік табылмады.')}</p><a class="link" href="#/feed">{x('В ленту', 'Лентаға')}</a></div>;
 
@@ -94,7 +94,7 @@ export function OppView({ id }: { id: string }) {
           <span>{dl && <b class="big">{dl}</b>}<span class={dl ? 'small' : ''}>{dl ? tr(o.when) : <b class="big">{tr(o.when)}</b>}</span></span></div>
         <div class="key-row"><span class="label">📍 {x('Где', 'Қайда')}</span>
           <span><b>{tr(org.address)}</b>{place ? <span class="small muted"> · {tr(place.name)}</span> : null}
-            {s.km !== null && <span class="small" style={{ display: 'block' }}>{distLine(s.km, s.exact, p)}</span>}
+            {s.km !== null && s.exact && <span class="small" style={{ display: 'block' }}>{distLine(s.km, true)}</span>}
             {org.everywhere && <span class="small" style={{ display: 'block' }}>{x('Иди в отделение в своём городе или районе. На карте показан центр Павлодара.', 'Өз қалаңдағы не ауданыңдағы бөлімшеге бар. Картада Павлодар орталығы көрсетілген.')}</span>}
             {org.approx && <span class="small muted" style={{ display: 'block' }}>{x('Точка на карте примерная: точный вход уточни по телефону или в 2ГИС.', 'Картадағы нүкте шамамен: нақты кіре берісті телефон не 2ГИС арқылы нақтыла.')}</span>}</span></div>
         <div class="key-row"><span class="label">⏱ {x('Сколько длится', 'Ұзақтығы')}</span><span>{tr(o.duration)}</span></div>
@@ -108,36 +108,24 @@ export function OppView({ id }: { id: string }) {
       </section>
 
       <section class="stack-sm">
-        <div class="seg" role="group" aria-label={x('Карта и панорама', 'Карта және панорама')}>
+        <h2>{x('Как выглядит место', 'Қалай көрінеді')}</h2>
+        <div class="seg" role="group" aria-label={x('Панорама и карта', 'Панорама және карта')}>
+          <button aria-pressed={view === 'pano'} onClick={() => { setView('pano'); logEvent('panorama_opened', o.id); }}>👀 {x('Айналаны көру', 'Айналаны көру')}</button>
           <button aria-pressed={view === 'map'} onClick={() => { setView('map'); logEvent('map_opened', o.id); }}>🗺 {x('Карта', 'Карта')}</button>
-          <button aria-pressed={view === 'pano'} onClick={() => { setView('pano'); logEvent('panorama_opened', o.id); }}>👀 {x('Айналаны көру: осмотреться', 'Айналаны көру')}</button>
         </div>
         <div class="mapbox">
-          {view === 'none' ? (
-            <div class="mapph">
-              <span style={{ fontSize: '32px' }} aria-hidden="true">🗺</span>
-              <span class="small muted">{x('Включён режим экономии трафика: карта загрузится по нажатию.', 'Трафикті үнемдеу режимі қосулы: карта басқанда жүктеледі.')}</span>
-            </div>
-          ) : (
-            <iframe
-              key={view}
-              title={view === 'map' ? x('Карта', 'Карта') : x('Панорама улицы', 'Көше панорамасы')}
-              src={view === 'map' ? yandexMap(org.lat, org.lon) : yandexPanorama(org.lat, org.lon)}
-              loading="lazy" allowFullScreen referrerpolicy="no-referrer-when-downgrade" />
-          )}
+          {view === 'pano'
+            ? <iframe title={x('Панорама улицы', 'Көше панорамасы')} src={yandexPanorama(org.lat, org.lon)} allowFullScreen referrerpolicy="no-referrer-when-downgrade" />
+            : <LeafMap pins={[{ lat: org.lat, lon: org.lon, label: tr(org.name) }]} me={p.geo} zoom={16} />}
         </div>
-        {view === 'pano' && <p class="small muted">{x('Тяни картинку пальцем, чтобы осмотреться; стрелки ведут по улице. Если панорамы рядом нет, Яндекс покажет карту.', 'Айналаны көру үшін суретті саусақпен тарт; көрсеткілер көшемен апарады. Жақын маңда панорама болмаса, Яндекс карта көрсетеді.')}</p>}
+        {view === 'pano' && <p class="small muted">{x('Тяни картинку пальцем, чтобы осмотреться; стрелки ведут по улице. Так заранее видно, какой дом искать.', 'Айналаны көру үшін суретті саусақпен тарт; көрсеткілер көшемен апарады. Қай үйді іздеу керегі алдын ала көрінеді.')}</p>}
         <a class="link small" href={twoGisRoute(org.lat, org.lon)} target="_blank" rel="noopener" onClick={() => contact('2gis')}>{x('Построить маршрут в 2ГИС', '2ГИС-те бағыт құру')}</a>
       </section>
 
       {igCode && (
         <section class="stack-sm">
           <h2>{x('Как это выглядит: пост организации', 'Қалай көрінеді: ұйымның жазбасы')}</h2>
-          {postOn ? (
-            <div class="igpost"><iframe title={x('Пост в Instagram', 'Instagram жазбасы')} src={`https://www.instagram.com/${igCode}/embed/captioned/`} loading="lazy" scrolling="no" /></div>
-          ) : (
-            <button class="btn" onClick={() => setPostOn(true)}>📷 {x('Показать пост здесь', 'Жазбаны осында көрсету')}</button>
-          )}
+          <div class="igpost"><iframe title={x('Пост в Instagram', 'Instagram жазбасы')} src={`https://www.instagram.com/${igCode}/embed/captioned/`} loading="lazy" scrolling="no" /></div>
         </section>
       )}
 
