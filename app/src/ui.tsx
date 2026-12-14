@@ -89,7 +89,8 @@ export function OppCard({ s, compact = false }: { s: Scored; compact?: boolean }
   return (
     <a class="card opp" href={`#/o/${o.id}`}>
       <div class="opp-top">
-        <span class="opp-type">{t.icon} {tr(t.name)}</span>
+        <span class="opp-ic" aria-hidden="true">{t.icon}</span>
+        <span class="opp-type">{tr(t.name)}</span>
         {isNew(o) && <span class="chip new">{x('новое', 'жаңа')}</span>}
         {saved.value.includes(o.id) && <span class="chip line" aria-label={x('сохранено', 'сақталған')}>★</span>}
         <span class="score" title={x('баллы совпадения', 'сәйкестік балы')}>{s.score}</span>

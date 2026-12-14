@@ -136,6 +136,12 @@ if (import.meta.env.PROD) {
   });
 }
 
+// Старая вкладка просит файл карты от прошлой сборки, а его уже нет: один раз перезагружаемся на новую версию.
+window.addEventListener('vite:preloadError', () => {
+  try { if (sessionStorage.getItem('chunk-reload')) return; sessionStorage.setItem('chunk-reload', '1'); } catch { return; }
+  location.reload();
+});
+
 try {
   if (!sessionStorage.getItem('started')) { sessionStorage.setItem('started', '1'); logEvent('start'); }
 } catch { /* ок */ }

@@ -76,6 +76,16 @@
 section.hero .hero__c .hero__lead, .t-lead { color: var(--ink); }
 .hero--centred .hero__window { margin-bottom: var(--s-2); }
 .hero--centred h1 { max-width: 22ch; }
+/* Телефон: лендинг на 3–4 экрана вместо 7. Секции по содержимому, без картинок-пояснений в шагах. */
+@media (max-width: 639px) {
+  main > section.section { min-height: 0 !important; height: auto !important; padding-block: 48px !important; }
+  #steps .panel { display: none; }
+  #steps .card--row { padding: 18px !important; gap: 6px !important; min-height: 0 !important; }
+  #steps .grid { gap: 10px !important; }
+  .hero--centred { min-height: 0 !important; }
+  .closing__links { display: none !important; }
+  footer.closing { min-height: 0 !important; padding-block: 40px !important; }
+}
 @media (max-width: 639px) { .hero--centred .hero__c > .pill { display: none; } }
 @media (max-width: 359px) { .nav:not(.is-open) .nav__actions .btn { padding-inline: 10px; font-size: 13px; } .nav__logo { font-size: 16px; } }
 .feedwin { position: relative; background: #fff; color: #0a0a0a; border-radius: 14px; box-shadow: 0 24px 60px rgb(0 0 0 / .22); overflow: hidden; font-size: 14px; }

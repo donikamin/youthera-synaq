@@ -5,7 +5,7 @@ import { placeById } from '../data/region';
 import { profile, saved, toggleSaved, ageMin } from '../profile';
 import { slotsFor, slotsLoaded, say } from '../state';
 import { getReviews, logEvent, type Review } from '../api';
-import { buildMessage, igDirect, waShare, tgShare, mailto, yandexPanorama, twoGisRoute } from '../logic/template';
+import { buildMessage, igDirect, waShare, waTo, tgShare, mailto, yandexPanorama, twoGisRoute } from '../logic/template';
 import { LeafMap } from '../LeafMap';
 import { scoreOpp } from '../logic/rank';
 import { eligible } from '../logic/safety';
@@ -43,7 +43,13 @@ export function OppView({ id }: { id: string }) {
   const dl = dateLabel(o);
   const igCode = (o.post ?? (o.source.url.includes('instagram.com') ? o.source.url : '')).match(/instagram\.com\/((?:p|reel)\/[A-Za-z0-9_-]+)/)?.[1] ?? null;
 
-  const contact = (kind: string) => logEvent('contact_opened', o.id);
+  const contact = (kind: string) => {
+    logEvent('contact_opened', o.id);
+    // В Instagram нельзя передать текст ссылкой: копируем его заранее, чтобы осталось нажать «Вставить»
+    if (kind === 'instagram') navigator.clipboard?.writeText(msg).then(() => say(x('Текст скопирован: вставь его в Instagram', 'Мәтін көшірілді: Instagram-ға қой'))).catch(() => {});
+  };
+  // Мобильный номер (+7 7xx) почти всегда есть в WhatsApp: открываем чат сразу с организацией
+  const waPhone = org.contacts.find((c): c is Extract<Contact, { kind: 'phone' }> => c.kind === 'phone' && /^\+77\d{9}$/.test(c.tel) && !/^\+771/.test(c.tel))?.tel ?? null;
   const copy = async () => {
     try { await navigator.clipboard.writeText(msg); say(x('Текст скопирован', 'Мәтін көшірілді')); }
     catch { say(x('Выдели текст и скопируй вручную', 'Мәтінді белгілеп, қолмен көшір')); }
@@ -157,12 +163,18 @@ export function OppView({ id }: { id: string }) {
         <textarea class="msg" value={msg} onInput={(e) => setMsg((e.target as HTMLTextAreaElement).value)} aria-label={x('Текст сообщения', 'Хабарлама мәтіні')} />
         <div class="contacts">
           <button class="btn dark" onClick={copy}>📋 {x('Скопировать', 'Көшіру')}</button>
+          {waPhone
+            ? <a class="btn wa" href={waTo(waPhone, msg)} target="_blank" rel="noopener" onClick={() => contact('wa')}>WhatsApp {x('организации', 'ұйымға')}</a>
+            : <a class="btn wa" href={waShare(msg)} target="_blank" rel="noopener" onClick={() => contact('wa')}>WhatsApp</a>}
           {org.contacts.map((c) => <ContactBtn c={c} msg={msg} title={tr(o.title)} onOpen={() => contact(c.kind)} />)}
-          <a class="btn" href={waShare(msg)} target="_blank" rel="noopener" onClick={() => contact('wa')}>WhatsApp</a>
           <a class="btn" href={tgShare(msg, APP_URL)} target="_blank" rel="noopener" onClick={() => contact('tg')}>Telegram</a>
           {'share' in navigator && <button class="btn" onClick={share}>↗ {x('Ещё', 'Тағы')}</button>}
         </div>
-        <p class="small muted">{x('WhatsApp и Telegram откроются с готовым текстом: выбери чат организации. Instagram откроет личные сообщения аккаунта, текст вставь из буфера.', 'WhatsApp пен Telegram дайын мәтінмен ашылады: ұйымның чатын таңда. Instagram аккаунттың жеке хабарламасын ашады, мәтінді буферден қой.')}</p>
+        <p class="small muted">{!org.contacts.some((c) => c.kind === 'instagram')
+          ? x('WhatsApp откроется с готовым текстом. Можно и позвонить: номер выше.', 'WhatsApp дайын мәтінмен ашылады. Қоңырау шалуға да болады: нөмір жоғарыда.')
+          : waPhone
+          ? x('WhatsApp откроет чат с номером организации, текст уже вставлен. Instagram откроет страницу организации: нажми «Сообщение» и вставь текст, мы его уже скопировали.', 'WhatsApp ұйым нөмірімен чатты ашады, мәтін дайын. Instagram ұйым парақшасын ашады: «Хабарлама» басып, мәтінді қой, біз оны көшірдік.')
+          : x('WhatsApp и Telegram откроются с готовым текстом: выбери чат. Instagram откроет страницу организации: нажми «Сообщение» и вставь текст, мы его уже скопировали.', 'WhatsApp пен Telegram дайын мәтінмен ашылады: чатты таңда. Instagram ұйым парақшасын ашады: «Хабарлама» басып, мәтінді қой, біз оны көшірдік.')}</p>
       </section>
 
       {o.bookable && (

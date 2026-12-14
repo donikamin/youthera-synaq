@@ -55,7 +55,10 @@ export function buildMessage(o: Opp, p: Profile, lang: Lang): string {
   return lines.join('\n');
 }
 
-export const igDirect = (handle: string) => `https://ig.me/m/${encodeURIComponent(handle)}`;
+// Страница аккаунта, а не ig.me/m/…: ig.me без приложения Instagram ведёт на пустую страницу.
+// Профиль открывается в приложении на любом телефоне, там кнопка «Сообщение»; текст уже скопирован.
+export const igDirect = (handle: string) => `https://www.instagram.com/${encodeURIComponent(handle)}/`;
+export const waTo = (tel: string, text: string) => `https://wa.me/${tel.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
 export const waShare = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
 export const tgShare = (text: string, url: string) => `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
 export const mailto = (email: string, subject: string, body: string) =>

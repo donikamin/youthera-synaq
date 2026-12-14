@@ -26,16 +26,20 @@ export function MapTab() {
 
   return (
     <div class="page stack-lg fade">
-      <section class="stack-sm">
-        <h1>{x('Карта возможностей', 'Мүмкіндіктер картасы')}</h1>
-        <p class="muted">{p.geo ? x('Расстояния по прямой от твоей точки.', 'Қашықтық сенің нүктеңнен түзу сызықпен.') : x('Расстояния появятся, если покажешь, где ты. Точка остаётся в телефоне.', 'Қайда екеніңді көрсетсең, қашықтық шығады. Нүкте телефонда қалады.')}
-          {!p.geo && <> <button class="link" onClick={() => useMyLocation()}>{x('Показать, что рядом', 'Жақынын көрсету')}</button></>}</p>
+      <section class="row">
+        <h1 style={{ fontSize: '26px', flex: 1 }}>{x('Карта', 'Карта')}</h1>
+        <select class="areasel" value={area} onChange={(e) => setArea((e.target as HTMLSelectElement).value)} aria-label={x('Город или район', 'Қала не аудан')}>
+          <option value="all">{x('Вся область', 'Бүкіл облыс')}</option>
+          {areas.map((pl) => <option value={pl.id}>{tr(pl.name)}</option>)}
+        </select>
       </section>
-      <div class="scroller" role="group" aria-label={x('Город', 'Қала')}>
-        <button class="pill" aria-pressed={area === 'all'} onClick={() => setArea('all')}>{x('Всё', 'Барлығы')}</button>
-        {areas.map((pl) => <button class="pill" aria-pressed={area === pl.id} onClick={() => setArea(pl.id)}>{tr(pl.name)}</button>)}
-      </div>
-      <div class="mapbox tall"><LeafMap pins={pins} me={p.geo} height={420} /></div>
+      <div class="mapbox tall"><LeafMap pins={pins} me={p.geo} height={380} /></div>
+      {!p.geo && (
+        <div class="card soft row">
+          <span class="small" style={{ flex: 1 }}>{x('Покажи, где ты, и увидишь километры до мест. Точка остаётся в телефоне.', 'Қайда екеніңді көрсетсең, километр шығады. Нүкте телефонда қалады.')}</span>
+          <button class="btn sm dark" onClick={() => useMyLocation()}>{x('Показать', 'Көрсету')}</button>
+        </div>
+      )}
       <section class="stack-sm">
         <h2>{p.geo ? x('Ближе всего к тебе', 'Саған ең жақыны') : x('Все места', 'Барлық орындар')}</h2>
         {orgs.map(({ o, km, n }) => {
