@@ -199,7 +199,7 @@ docs/                    журналы интервью, тестов, опро
 ```
 Телефон пользователя / организации
   ├─ / — лендинг: статичный HTML и CSS, без фреймворка (app/public/index.html)
-  └─ /app.html — PWA: Preact + TypeScript, ~99 КБ JS gzip (карта отдельно, 44 КБ), кеш Service Worker
+  └─ /app.html — PWA: Preact + TypeScript, ~103 КБ JS gzip (карта отдельно, 44 КБ), кеш Service Worker
        ├─ локально: возможности, организации, районы, зарплаты (app/src/data) и логика (app/src/logic)
        ├─ карта: Leaflet + плитки 2ГИС (запасной вариант: OpenStreetMap), отдельный файл, грузится только на экранах с картой; панорама: Яндекс в iframe
        └─ HTTPS → Supabase (PostgreSQL)
